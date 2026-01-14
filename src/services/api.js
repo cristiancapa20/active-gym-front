@@ -1,0 +1,140 @@
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
+
+// Crear instancia de axios
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  timeout: 10000
+});
+
+// Interceptor para agregar token a las peticiones
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Interceptor para manejar errores de respuesta
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.code === 'ECONNABORTED') {
+      console.error('⏱️ Timeout: El servidor no respondió a tiempo');
+    } else if (error.request) {
+      console.error('❌ Error de conexión:', {
+        url: error.config?.url,
+        baseURL: error.config?.baseURL,
+        message: error.message
+      });
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Servicios de autenticación
+export const authService = {
+  // Login unificado (Admin y Cliente - ambos usan email y password)
+  login: async (email, password) => {
+    const response = await api.post('/auth/login', { email, password });
+    if (response.data.success && response.data.data.token) {
+      localStorage.setItem('token', response.data.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.data.user));
+    }
+    return response.data;
+  },
+
+  // Registro de Admin (solo para crear otros admins)
+  adminRegister: async (nombre, email, password, rol) => {
+    const response = await api.post('/auth/admin/register', {
+      nombre,
+      email,
+      password,
+      rol
+    });
+    return response.data;
+  },
+
+  // Logout
+  logout: () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  },
+
+  // Obtener usuario actual
+  getCurrentUser: () => {
+    const user = localStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
+  }
+};
+
+// Servicios de Cliente (para que el admin los registre)
+export const clienteService = {
+  create: async (clienteData) => {
+    const response = await api.post('/cliente', clienteData);
+    return response.data;
+  },
+
+  getAll: async () => {
+    const response = await api.get('/cliente');
+    return response.data;
+  },
+
+  getById: async (id) => {
+    const response = await api.get(`/cliente/${id}`);
+    return response.data;
+  },
+
+  update: async (id, clienteData) => {
+    const response = await api.put(`/cliente/${id}`, clienteData);
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/cliente/${id}`);
+    return response.data;
+  }
+};
+
+// Servicios de QR
+export const qrService = {
+  validar: async (codigo) => {
+    const response = await api.post('/qr/validar', { codigo });
+    return response.data;
+  },
+
+  getByCodigo: async (codigo) => {
+    const response = await api.get(`/qr/codigo/${codigo}`);
+    return response.data;
+  }
+};
+
+// Servicios de Asistencia
+export const asistenciaService = {
+  create: async (asistenciaData) => {
+    const response = await api.post('/asistencia', asistenciaData);
+    return response.data;
+  },
+
+  getAll: async () => {
+    const response = await api.get('/asistencia');
+    return response.data;
+  },
+
+  getByCliente: async (clienteId) => {
+    const response = await api.get(`/asistencia/cliente/${clienteId}`);
+    return response.data;
+  }
+};
+
+export default api;
