@@ -92,23 +92,26 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
       }));
 
       // Si no hay fecha de inicio, establecerla como hoy
-      if (!formData.fechaInicio) {
-        const fechaHoy = getFechaHoy();
-        const fechaFinCalculada = calcularFechaFin(fechaHoy, formData.tipoMembresia);
-        setFormData(prev => ({
-          ...prev,
-          fechaInicio: fechaHoy,
-          fechaFin: fechaFinCalculada
-        }));
-      } else {
-        // Si ya hay fecha de inicio, recalcular fecha fin automáticamente
-        const fechaFinCalculada = calcularFechaFin(formData.fechaInicio, formData.tipoMembresia);
-        setFormData(prev => ({
-          ...prev,
-          fechaFin: fechaFinCalculada
-        }));
-      }
+      setFormData(prev => {
+        if (!prev.fechaInicio) {
+          const fechaHoy = getFechaHoy();
+          const fechaFinCalculada = calcularFechaFin(fechaHoy, formData.tipoMembresia);
+          return {
+            ...prev,
+            fechaInicio: fechaHoy,
+            fechaFin: fechaFinCalculada
+          };
+        } else {
+          // Si ya hay fecha de inicio, recalcular fecha fin automáticamente
+          const fechaFinCalculada = calcularFechaFin(prev.fechaInicio, formData.tipoMembresia);
+          return {
+            ...prev,
+            fechaFin: fechaFinCalculada
+          };
+        }
+      });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.tipoMembresia]);
 
   // Efecto para recalcular fecha fin cuando cambia fecha inicio (solo si hay tipo de membresía)

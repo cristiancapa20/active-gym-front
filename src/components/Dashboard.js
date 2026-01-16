@@ -316,7 +316,6 @@ function Dashboard() {
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
                         {clientes.map((cliente) => {
-                          const qrActivo = cliente.qrs && cliente.qrs.length > 0 ? cliente.qrs[0] : null;
                           const membresiaActiva = cliente.membresias && cliente.membresias.length > 0 ? cliente.membresias[0] : null;
                           
                           return (
