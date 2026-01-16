@@ -35,13 +35,10 @@ function Login() {
     } catch (err) {
       console.error('Error en login:', err);
       if (err.response) {
-        // El servidor respondió con un error
         setError(err.response.data?.message || `Error del servidor: ${err.response.status}`);
       } else if (err.request) {
-        // La petición se hizo pero no hubo respuesta
-        setError('No se pudo conectar con el servidor. Verifica que el backend esté corriendo y que ngrok esté configurado correctamente.');
+        setError('No se pudo conectar con el servidor. Verifica que el backend esté corriendo correctamente.');
       } else {
-        // Error al configurar la petición
         setError('Error al configurar la petición: ' + err.message);
       }
     } finally {
