@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'https://gym-api.softkilla.es/';
+const API_URL = process.env.REACT_APP_API_URL || 'https://gym-api.softkilla.es/api';
 
 console.log('🔗 API URL configurada:', API_URL);
 
