@@ -160,7 +160,7 @@ function ClienteDetailModal({
                   <thead className="bg-brand-sidebar border-b border-gray-200">
                     <tr>
                       <th scope="col" className="px-4 py-2 font-medium text-white text-xs">
-                        Fecha Entrada
+                        Fecha
                       </th>
                       <th scope="col" className="px-4 py-2 font-medium text-white text-xs">
                         Estado
@@ -171,14 +171,10 @@ function ClienteDetailModal({
                     {asistencias.map((asistencia) => (
                       <tr key={asistencia.id} className="bg-white border-b border-gray-200 hover:bg-gray-50 transition-colors">
                         <th scope="row" className="px-4 py-2 font-medium text-brand-dark whitespace-nowrap text-xs">
-                          {formatDateTime(asistencia.fechaEntrada)}
+                          {formatDateTime(asistencia.fecha)}
                         </th>
                         <td className="px-4 py-2">
-                          {asistencia.fechaSalida ? (
-                            <Badge variant="default" className="text-xs">Completada</Badge>
-                          ) : (
-                            <Badge variant="success" className="text-xs">En el gimnasio</Badge>
-                          )}
+                          <Badge variant="success" className="text-xs">Registrada</Badge>
                         </td>
                       </tr>
                     ))}

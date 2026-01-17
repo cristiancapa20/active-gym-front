@@ -110,7 +110,7 @@ function QRScanner({ onScanSuccess, onClose }) {
                 const asistenciaResponse = await asistenciaService.create({
                     clienteId: cliente.id,
                     qrId: qr.id,
-                    fechaEntrada: new Date().toISOString()
+                    fecha: new Date().toISOString()
                 });
 
                 if (asistenciaResponse.success) {

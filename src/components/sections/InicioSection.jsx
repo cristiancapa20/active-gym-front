@@ -119,19 +119,13 @@ function InicioSection({ user, clientes, clienteData, notificaciones = [], asist
                           </p>
                           {formatDateTime && (
                             <p className="text-xs text-brand-medium mt-1">
-                              {formatDateTime(asistencia.fechaEntrada)}
+                              {formatDateTime(asistencia.fecha)}
                             </p>
                           )}
                         </div>
-                        {asistencia.fechaSalida ? (
-                          <span className="text-xs px-2 py-1 bg-brand-light text-brand-medium rounded">
-                            Completada
-                          </span>
-                        ) : (
-                          <span className="text-xs px-2 py-1 bg-brand-dark text-white rounded">
-                            En el gimnasio
-                          </span>
-                        )}
+                        <span className="text-xs px-2 py-1 bg-brand-dark text-white rounded">
+                          Registrada
+                        </span>
                       </div>
                     </div>
                   ))}

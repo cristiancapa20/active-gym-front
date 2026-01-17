@@ -115,9 +115,9 @@ function Dashboard() {
       const response = await asistenciaService.getAll();
       if (response && response.success) {
         const datos = response.data || [];
-        // Ordenar por fecha de entrada (más recientes primero) y tomar solo las primeras 5
+        // Ordenar por fecha (más recientes primero) y tomar solo las primeras 5
         const asistenciasOrdenadas = datos
-          .sort((a, b) => new Date(b.fechaEntrada) - new Date(a.fechaEntrada))
+          .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
           .slice(0, 5);
         setAsistenciasRecientes(asistenciasOrdenadas);
       } else {
