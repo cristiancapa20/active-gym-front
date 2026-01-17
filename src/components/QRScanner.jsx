@@ -13,22 +13,6 @@ function QRScanner({ onScanSuccess, onClose }) {
     const html5QrCodeRef = useRef(null);
     const scannerRef = useRef(null);
 
-    useEffect(() => {
-        return () => {
-            // Limpiar el escáner al desmontar
-            if (html5QrCodeRef.current) {
-                try {
-                    if (html5QrCodeRef.current.isScanning()) {
-                        html5QrCodeRef.current.stop().catch(() => {});
-                    }
-                    html5QrCodeRef.current.clear().catch(() => {});
-                } catch (err) {
-                    // Ignorar errores al limpiar
-                }
-            }
-        };
-    }, []);
-
     const startScanning = async () => {
         try {
           setError('');
@@ -57,7 +41,30 @@ function QRScanner({ onScanSuccess, onClose }) {
           setError("No se pudo iniciar la cámara");
         }
       };
-      
+
+    // Iniciar escaneo automáticamente cuando se monta el componente
+    useEffect(() => {
+        // Pequeño delay para asegurar que el DOM esté listo
+        const timer = setTimeout(() => {
+            startScanning();
+        }, 100);
+
+        return () => {
+            clearTimeout(timer);
+            // Limpiar el escáner al desmontar
+            if (html5QrCodeRef.current) {
+                try {
+                    if (html5QrCodeRef.current.isScanning()) {
+                        html5QrCodeRef.current.stop().catch(() => {});
+                    }
+                    html5QrCodeRef.current.clear().catch(() => {});
+                } catch (err) {
+                    // Ignorar errores al limpiar
+                }
+            }
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const stopScanning = async () => {
         try {
@@ -170,34 +177,17 @@ function QRScanner({ onScanSuccess, onClose }) {
                 />
             </div>
 
-            <div className="flex space-x-3">
-                {!scanning ? (
-                    <Button
-                        onClick={startScanning}
-                        variant="primary"
-                        className="flex-1"
-                    >
-                        Iniciar Escáner
-                    </Button>
-                ) : (
+            {scanning && (
+                <div className="flex justify-center">
                     <Button
                         onClick={stopScanning}
                         variant="danger"
-                        className="flex-1"
+                        className="w-full"
                     >
                         Detener Escáner
                     </Button>
-                )}
-                <Button
-                    onClick={async () => {
-                        await stopScanning();
-                        if (onClose) onClose();
-                    }}
-                    variant="secondary"
-                >
-                    Cerrar
-                </Button>
-            </div>
+                </div>
+            )}
 
             <div className="mt-4 space-y-2">
                 <p className="text-sm text-brand-medium text-center">

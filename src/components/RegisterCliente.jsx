@@ -130,13 +130,57 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
     }
   }, [formData.fechaInicio, formData.tipoMembresia]);
 
+  // Función para generar email automáticamente desde nombre y apellido
+  const generarEmail = (nombre, apellido) => {
+    if (!nombre && !apellido) return '';
+    
+    // Combinar nombre y apellido, convertir a minúsculas, eliminar espacios y caracteres especiales
+    const nombreLimpio = (nombre || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+    const apellidoLimpio = (apellido || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+    
+    if (!nombreLimpio && !apellidoLimpio) return '';
+    
+    return `${nombreLimpio}${apellidoLimpio}@activegym.com`;
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     
-    setFormData({
+    // Validación para cédula: solo números y máximo 10 dígitos
+    if (name === 'cedula') {
+      // Solo permitir números
+      const soloNumeros = value.replace(/[^0-9]/g, '');
+      // Limitar a 10 caracteres
+      const cedulaLimitada = soloNumeros.slice(0, 10);
+      
+      const newFormData = {
+        ...formData,
+        [name]: cedulaLimitada
+      };
+
+      // Si se cambia la cédula, llenar automáticamente la contraseña (solo si no es edición)
+      if (!isEdit) {
+        newFormData.password = cedulaLimitada;
+      }
+      
+      setFormData(newFormData);
+      setError('');
+      return;
+    }
+    
+    const newFormData = {
       ...formData,
       [name]: value
-    });
+    };
+
+    // Si se cambia nombre o apellido, generar email automáticamente
+    if (name === 'nombre' || name === 'apellido') {
+      const nombre = name === 'nombre' ? value : formData.nombre;
+      const apellido = name === 'apellido' ? value : formData.apellido;
+      newFormData.email = generarEmail(nombre, apellido);
+    }
+    
+    setFormData(newFormData);
     setError('');
   };
 
@@ -252,7 +296,7 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
   ];
 
   return (
-    <div className="bg-brand-light rounded-lg p-4 md:p-6 mb-6 border border-brand-light">
+    <div className="bg-white rounded-lg p-4 md:p-6 mb-6">
       <h3 className="text-base md:text-lg font-semibold text-brand-dark mb-4">
         {isEdit ? 'Editar Cliente' : 'Registrar Nuevo Cliente'}
       </h3>
@@ -298,7 +342,9 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
             label="Cédula"
             value={formData.cedula}
             onChange={handleChange}
-            placeholder="12345678"
+            placeholder="1234567890"
+            maxLength={10}
+            helperText="Máximo 10 números"
           />
 
           <InputField
@@ -308,7 +354,8 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
             type="email"
             value={formData.email}
             onChange={handleChange}
-            placeholder="cliente@example.com"
+            placeholder="nombreapellido@activegym.com"
+            helperText="Se genera automáticamente desde nombre y apellido"
           />
         </div>
 

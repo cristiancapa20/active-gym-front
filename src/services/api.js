@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'https://gym-api.softkilla.es/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
 
 console.log('🔗 API URL configurada:', API_URL);
 
@@ -135,6 +135,35 @@ export const asistenciaService = {
 
   getByCliente: async (clienteId) => {
     const response = await api.get(`/asistencia/cliente/${clienteId}`);
+    return response.data;
+  }
+};
+
+// Servicios de Notificaciones
+export const notificacionService = {
+  getAll: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    const response = await api.get(`/notificacion${queryParams ? `?${queryParams}` : ''}`);
+    return response.data;
+  },
+
+  getNoLeidas: async () => {
+    const response = await api.get('/notificacion/no-leidas');
+    return response.data;
+  },
+
+  marcarComoLeida: async (id) => {
+    const response = await api.put(`/notificacion/${id}/leer`);
+    return response.data;
+  },
+
+  marcarTodasComoLeidas: async () => {
+    const response = await api.put('/notificacion/marcar-todas-leidas');
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/notificacion/${id}`);
     return response.data;
   }
 };

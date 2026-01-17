@@ -4,7 +4,8 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose }) {
   const menuItems = [
     { id: 'inicio', label: 'Inicio', icon: '🏠' },
     { id: 'clientes', label: 'Clientes', icon: '👥' },
-    { id: 'entrenadores', label: 'Entrenadores', icon: '💪' }
+    { id: 'entrenadores', label: 'Entrenadores', icon: '💪' },
+    { id: 'notificaciones', label: 'Notificaciones', icon: '🔔' }
   ];
 
   const handleItemClick = (itemId) => {

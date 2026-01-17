@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { authService, clienteService, asistenciaService } from '../services/api';
+import { authService, clienteService, asistenciaService, notificacionService } from '../services/api';
 import QRScanner from './QRScanner';
 import Button from './ui/Button';
 import MessageAlert from './ui/MessageAlert';
@@ -10,6 +10,7 @@ import Sidebar from './ui/Sidebar';
 import InicioSection from './sections/InicioSection';
 import ClientesSection from './sections/ClientesSection';
 import EntrenadoresSection from './sections/EntrenadoresSection';
+import NotificacionesSection from './sections/NotificacionesSection';
 import ClienteDetailModal from './sections/ClienteDetailModal';
 import ClienteView from './sections/ClienteView';
 
@@ -32,6 +33,8 @@ function Dashboard() {
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [clienteToDelete, setClienteToDelete] = useState(null);
+  const [notificaciones, setNotificaciones] = useState([]);
+  const [asistenciasRecientes, setAsistenciasRecientes] = useState([]);
 
   // Efecto para detectar tamaño de ventana
   useEffect(() => {
@@ -52,9 +55,11 @@ function Dashboard() {
     setUser(currentUser);
     setLoading(false);
 
-    // Si es admin, cargar clientes
+    // Si es admin, cargar clientes, notificaciones y asistencias recientes
     if (currentUser.tipo === 'admin') {
       loadClientes();
+      loadNotificaciones();
+      loadAsistenciasRecientes();
     } else if (currentUser.tipo === 'cliente') {
       // Si es cliente, cargar sus datos completos
       loadClienteData(currentUser.id);
@@ -80,6 +85,40 @@ function Dashboard() {
       }
     } catch (error) {
       console.error('Error al cargar clientes:', error);
+    }
+  };
+
+  const loadNotificaciones = async () => {
+    try {
+      const response = await notificacionService.getNoLeidas();
+      if (response && response.success) {
+        const datos = response.data || [];
+        // Ordenar por fecha de creación (más recientes primero) y tomar solo las primeras 3
+        const notificacionesOrdenadas = datos
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .slice(0, 3);
+        setNotificaciones(notificacionesOrdenadas);
+      }
+    } catch (error) {
+      console.error('Error al cargar notificaciones:', error);
+      setNotificaciones([]);
+    }
+  };
+
+  const loadAsistenciasRecientes = async () => {
+    try {
+      const response = await asistenciaService.getAll();
+      if (response && response.success) {
+        const datos = response.data || [];
+        // Ordenar por fecha de entrada (más recientes primero) y tomar solo las primeras 5
+        const asistenciasOrdenadas = datos
+          .sort((a, b) => new Date(b.fechaEntrada) - new Date(a.fechaEntrada))
+          .slice(0, 5);
+        setAsistenciasRecientes(asistenciasOrdenadas);
+      }
+    } catch (error) {
+      console.error('Error al cargar asistencias recientes:', error);
+      setAsistenciasRecientes([]);
     }
   };
 
@@ -229,11 +268,15 @@ function Dashboard() {
             user={user}
             clientes={clientes}
             clienteData={clienteData}
+            notificaciones={notificaciones}
+            asistenciasRecientes={asistenciasRecientes}
             onNavigateToClientes={() => {
               setActiveSection('clientes');
               setShowRegisterForm(true);
             }}
+            onNavigateToNotificaciones={() => setActiveSection('notificaciones')}
             onShowQRScanner={() => setShowQRScanner(true)}
+            formatDateTime={formatDateTime}
           />
         );
       case 'clientes':
@@ -256,17 +299,23 @@ function Dashboard() {
         );
       case 'entrenadores':
         return <EntrenadoresSection />;
+      case 'notificaciones':
+        return <NotificacionesSection user={user} />;
       default:
         return (
           <InicioSection
             user={user}
             clientes={clientes}
             clienteData={clienteData}
+            notificaciones={notificaciones}
+            asistenciasRecientes={asistenciasRecientes}
             onNavigateToClientes={() => {
               setActiveSection('clientes');
               setShowRegisterForm(true);
             }}
+            onNavigateToNotificaciones={() => setActiveSection('notificaciones')}
             onShowQRScanner={() => setShowQRScanner(true)}
+            formatDateTime={formatDateTime}
           />
         );
     }
@@ -287,7 +336,7 @@ function Dashboard() {
       {/* Main Content */}
       <div className={`flex-1 w-full min-w-0 ${user.tipo === 'admin' ? 'md:ml-64' : ''}`}>
         {/* Header */}
-        <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
+        <header className="bg-brand-sidebar border-b border-brand-dark sticky top-0 z-30">
           <div className="px-4 sm:px-6 py-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center space-x-4">
@@ -295,7 +344,7 @@ function Dashboard() {
                 {user.tipo === 'admin' && (
                   <button
                     onClick={() => setSidebarOpen(!sidebarOpen)}
-                    className="md:hidden text-brand-dark hover:text-brand-accent p-2"
+                    className="md:hidden text-white hover:text-brand-accent p-2"
                     aria-label="Toggle menu"
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -308,8 +357,8 @@ function Dashboard() {
                   </button>
                 )}
                 <div>
-                  <p className="text-sm text-gray-500 mb-1">Bienvenido de vuelta,</p>
-                  <h1 className="text-xl md:text-2xl font-bold text-brand-dark">
+                  <p className="text-sm text-gray-300 mb-1">Bienvenido de vuelta,</p>
+                  <h1 className="text-xl md:text-2xl font-bold text-white">
                     {user.nombre} {user.apellido || ''}
                   </h1>
                 </div>
@@ -346,6 +395,10 @@ function Dashboard() {
               onScanSuccess={(cliente, asistencia) => {
                 setSuccessMessage(`Asistencia registrada: ${cliente.nombre} ${cliente.apellido}`);
                 setTimeout(() => setSuccessMessage(''), 5000);
+                // Recargar asistencias recientes después de registrar una nueva
+                if (user.tipo === 'admin') {
+                  loadAsistenciasRecientes();
+                }
               }}
               onClose={() => setShowQRScanner(false)}
             />

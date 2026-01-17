@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
+import InputField from '../ui/InputField';
+import Modal from '../ui/Modal';
 import RegisterCliente from '../RegisterCliente';
 import AsistenciaCard from './AsistenciaCard';
 
@@ -20,6 +22,26 @@ function ClientesSection({
   onShowQRScanner,
   formatDate
 }) {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Filtrar clientes basado en el término de búsqueda
+  const filteredClientes = useMemo(() => {
+    if (!searchTerm.trim()) {
+      return clientes;
+    }
+
+    const term = searchTerm.toLowerCase().trim();
+    return clientes.filter(cliente => {
+      const nombreCompleto = `${cliente.nombre} ${cliente.apellido}`.toLowerCase();
+      const cedula = cliente.cedula ? cliente.cedula.toLowerCase() : '';
+      const email = cliente.email ? cliente.email.toLowerCase() : '';
+      
+      return nombreCompleto.includes(term) || 
+             cedula.includes(term) || 
+             email.includes(term);
+    });
+  }, [clientes, searchTerm]);
+
   if (user.tipo !== 'admin') {
     return (
       <Card title="Acceso Restringido">
@@ -41,38 +63,60 @@ function ClientesSection({
           headerActions={
             <Button
               onClick={onToggleRegisterForm}
-              variant={showRegisterForm ? 'danger' : 'primary'}
+              variant="primary"
             >
-              {showRegisterForm ? 'Cancelar' : '+ Nuevo Cliente'}
+              + Nuevo Cliente
             </Button>
           }
           className="w-full"
         >
-          {showRegisterForm && !editingCliente && (
-            <RegisterCliente onSuccess={onClienteRegistered} />
-          )}
+          {/* Modal para registrar cliente */}
+          <Modal
+            isOpen={showRegisterForm && !editingCliente}
+            onClose={onToggleRegisterForm}
+            title="Registrar Nuevo Cliente"
+            size="lg"
+          >
+            <RegisterCliente 
+              onSuccess={(data) => {
+                onClienteRegistered(data);
+                onToggleRegisterForm(); // Cerrar el modal después de registrar exitosamente
+              }}
+            />
+          </Modal>
 
-          {editingCliente && (
-            <div className="bg-brand-light rounded-lg p-6 mb-6 border border-brand-light">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-brand-dark">Editar Cliente</h3>
-                <Button onClick={onCancelEdit} variant="danger">
-                  Cancelar
-                </Button>
-              </div>
-              <RegisterCliente 
-                cliente={editingCliente} 
-                onSuccess={onUpdateCliente}
-                isEdit={true}
-              />
-            </div>
-          )}
+          {/* Modal para editar cliente */}
+          <Modal
+            isOpen={!!editingCliente}
+            onClose={onCancelEdit}
+            title={`Editar Cliente: ${editingCliente ? `${editingCliente.nombre} ${editingCliente.apellido}` : ''}`}
+            size="lg"
+          >
+            <RegisterCliente 
+              cliente={editingCliente} 
+              onSuccess={(data) => {
+                onUpdateCliente(data);
+                onCancelEdit(); // Cerrar el modal después de actualizar exitosamente
+              }}
+              isEdit={true}
+            />
+          </Modal>
 
           <div className="mt-6">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
               <h3 className="text-lg font-medium text-brand-dark">
-                Lista de Clientes ({clientes.length})
+                Lista de Clientes ({filteredClientes.length}{searchTerm ? ` de ${clientes.length}` : ''})
               </h3>
+              <div className="w-full sm:w-auto sm:min-w-[300px]">
+                <InputField
+                  id="search"
+                  name="search"
+                  placeholder="Buscar por nombre, cédula o email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full"
+                />
+              </div>
             </div>
             {clientes.length === 0 ? (
               <div className="text-center py-12">
@@ -102,16 +146,16 @@ function ClientesSection({
                       <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
                         Membresía
                       </th>
-                      <th scope="col" className="px-6 py-3 font-medium text-white hidden lg:table-cell">
+                      <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
                         Fecha Inicio
                       </th>
-                      <th scope="col" className="px-6 py-3 font-medium text-white hidden lg:table-cell">
+                      <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
                         Fecha Fin
                       </th>
                       <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
                         Tipo Pago
                       </th>
-                      <th scope="col" className="px-6 py-3 font-medium text-white hidden sm:table-cell">
+                      <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
                         Estado
                       </th>
                       <th scope="col" className="px-6 py-3 font-medium text-white">
@@ -120,94 +164,113 @@ function ClientesSection({
                     </tr>
                   </thead>
                   <tbody>
-                    {clientes.map((cliente) => {
-                      const membresiaActiva = cliente.membresias && cliente.membresias.length > 0 ? cliente.membresias[0] : null;
-                      
-                      return (
-                        <tr key={cliente.id} className="bg-white border-b border-gray-200">
-                          <th scope="row" className="px-6 py-4 font-medium text-brand-dark whitespace-nowrap">
-                            {cliente.nombre} {cliente.apellido}
-                            <div className="md:hidden text-xs text-brand-medium mt-1 font-normal">
-                              {cliente.cedula && `Cédula: ${cliente.cedula}`}
-                              {cliente.email && ` • ${cliente.email}`}
-                            </div>
-                          </th>
-                          <td className="px-6 py-4 hidden md:table-cell">
-                            {cliente.cedula || '-'}
-                          </td>
-                          <td className="px-6 py-4 hidden lg:table-cell">
-                            {cliente.email || '-'}
-                          </td>
-                          <td className="px-6 py-4 hidden lg:table-cell">
-                            {cliente.telefono || '-'}
-                          </td>
-                          <td className="px-6 py-4 hidden sm:table-cell">
-                            {cliente.peso ? `${cliente.peso} kg` : '-'}
-                          </td>
-                          
-                          <td className="px-6 py-4 hidden md:table-cell">
-                            {membresiaActiva ? (
-                              <div className="flex flex-col">
-                                <Badge variant="info" className="mb-1">
-                                  {membresiaActiva.tipo}
-                                </Badge>
-                                <span className="text-xs text-brand-medium">
-                                  ${membresiaActiva.precio}
-                                </span>
+                    {filteredClientes.length === 0 && searchTerm ? (
+                      <tr>
+                        <td colSpan="11" className="px-6 py-8 text-center">
+                          <p className="text-brand-medium">No se encontraron clientes que coincidan con "{searchTerm}"</p>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredClientes.map((cliente) => {
+                        const membresiaActiva = cliente.membresias && cliente.membresias.length > 0 ? cliente.membresias[0] : null;
+                        
+                        return (
+                          <tr key={cliente.id} className="bg-white border-b border-gray-200">
+                            <th scope="row" className="px-6 py-4 font-medium text-brand-dark whitespace-nowrap">
+                              {cliente.nombre} {cliente.apellido}
+                              <div className="md:hidden text-xs text-brand-medium mt-2 space-y-2 font-normal">
+                                {cliente.cedula && <div>Cédula: {cliente.cedula}</div>}
+                                {cliente.email && <div>Email: {cliente.email}</div>}
+                                <div>
+                                  <Badge variant={cliente.activo ? 'success' : 'danger'} className="text-xs">
+                                    {cliente.activo ? 'Activo' : 'Inactivo'}
+                                  </Badge>
+                                </div>
+                                {(cliente.fechaInicio || cliente.fechaFin) && (
+                                  <div className="text-xs space-y-1">
+                                    {cliente.fechaInicio && <div>Inicio: {formatDate(cliente.fechaInicio)}</div>}
+                                    {cliente.fechaFin && <div>Fin: {formatDate(cliente.fechaFin)}</div>}
+                                  </div>
+                                )}
                               </div>
-                            ) : (
-                              <span className="text-brand-light">-</span>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 hidden lg:table-cell">
-                            {formatDate(cliente.fechaInicio)}
-                          </td>
-                          <td className="px-6 py-4 hidden lg:table-cell">
-                            {formatDate(cliente.fechaFin)}
-                          </td>
-                          <td className="px-6 py-4 hidden md:table-cell">
-                            {cliente.tipoPago ? (
-                              <Badge variant="indigo">{cliente.tipoPago}</Badge>
-                            ) : (
-                              <span className="text-brand-light">-</span>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 hidden sm:table-cell">
-                            <Badge variant={cliente.activo ? 'success' : 'danger'}>
-                              {cliente.activo ? 'Activo' : 'Inactivo'}
-                            </Badge>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex flex-col sm:flex-row gap-1 sm:gap-2">
-                              <Button
-                                onClick={() => onViewCliente(cliente)}
-                                variant="success"
-                                size="sm"
-                                className="text-xs"
-                              >
-                                Ver
-                              </Button>
-                              <Button
-                                onClick={() => onEditCliente(cliente)}
-                                variant="info"
-                                size="sm"
-                                className="text-xs"
-                              >
-                                Editar
-                              </Button>
-                              <Button
-                                onClick={() => onDeleteCliente(cliente.id, `${cliente.nombre} ${cliente.apellido}`)}
-                                variant="danger"
-                                size="sm"
-                                className="text-xs"
-                              >
-                                Eliminar
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                            </th>
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              {cliente.cedula || '-'}
+                            </td>
+                            <td className="px-6 py-4 hidden lg:table-cell">
+                              {cliente.email || '-'}
+                            </td>
+                            <td className="px-6 py-4 hidden lg:table-cell">
+                              {cliente.telefono || '-'}
+                            </td>
+                            <td className="px-6 py-4 hidden sm:table-cell">
+                              {cliente.peso ? `${cliente.peso} kg` : '-'}
+                            </td>
+                            
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              {membresiaActiva ? (
+                                <div className="flex flex-col">
+                                  <Badge variant="info" className="mb-1">
+                                    {membresiaActiva.tipo}
+                                  </Badge>
+                                  <span className="text-xs text-brand-medium">
+                                    ${membresiaActiva.precio}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-brand-light">-</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              {formatDate(cliente.fechaInicio)}
+                            </td>
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              {formatDate(cliente.fechaFin)}
+                            </td>
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              {cliente.tipoPago ? (
+                                <Badge variant="indigo">{cliente.tipoPago}</Badge>
+                              ) : (
+                                <span className="text-brand-light">-</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 hidden md:table-cell">
+                              <Badge variant={cliente.activo ? 'success' : 'danger'}>
+                                {cliente.activo ? 'Activo' : 'Inactivo'}
+                              </Badge>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex flex-col sm:flex-row gap-1 sm:gap-2">
+                                <Button
+                                  onClick={() => onViewCliente(cliente)}
+                                  variant="success"
+                                  size="sm"
+                                  className="text-xs"
+                                >
+                                  Ver
+                                </Button>
+                                <Button
+                                  onClick={() => onEditCliente(cliente)}
+                                  variant="info"
+                                  size="sm"
+                                  className="text-xs"
+                                >
+                                  Editar
+                                </Button>
+                                <Button
+                                  onClick={() => onDeleteCliente(cliente.id, `${cliente.nombre} ${cliente.apellido}`)}
+                                  variant="danger"
+                                  size="sm"
+                                  className="text-xs"
+                                >
+                                  Eliminar
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
