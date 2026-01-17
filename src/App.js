@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { authService } from './services/api';
 
 // Components
@@ -20,6 +21,10 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <Router>
+      <Toaster
+        position="bottom-center"
+        reverseOrder={false}
+      />
       <Routes>
         {/* Ruta por defecto redirige a login */}
         <Route path="/" element={<Navigate to="/login" replace />} />
