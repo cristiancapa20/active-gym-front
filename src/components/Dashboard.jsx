@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { authService, clienteService, asistenciaService, notificacionService } from '../services/api';
+import { initSocket, disconnectSocket, onNuevaNotificacion } from '../services/socket';
 import QRScanner from './QRScanner';
 import Button from './ui/Button';
 import MessageAlert from './ui/MessageAlert';
@@ -35,6 +36,7 @@ function Dashboard() {
   const [clienteToDelete, setClienteToDelete] = useState(null);
   const [notificaciones, setNotificaciones] = useState([]);
   const [asistenciasRecientes, setAsistenciasRecientes] = useState([]);
+  const socketInitialized = useRef(false);
 
   // Efecto para detectar tamaño de ventana
   useEffect(() => {
@@ -64,7 +66,53 @@ function Dashboard() {
       // Si es cliente, cargar sus datos completos
       loadClienteData(currentUser.id);
     }
+
+    // Inicializar Socket.io solo una vez
+    if (!socketInitialized.current && currentUser.tipo === 'admin') {
+      initSocket();
+      socketInitialized.current = true;
+    }
+
+    // Cleanup: desconectar socket al desmontar
+    return () => {
+      if (socketInitialized.current) {
+        disconnectSocket();
+        socketInitialized.current = false;
+      }
+    };
   }, [navigate]);
+
+  // Efecto para escuchar eventos de nuevas notificaciones
+  useEffect(() => {
+    if (user && user.tipo === 'admin') {
+      const cleanup = onNuevaNotificacion((data) => {
+        if (data && data.success && data.data) {
+          const nuevaNotificacion = data.data;
+          
+          // Mostrar toast de notificación
+          toast.success(`Nueva notificación: ${nuevaNotificacion.titulo}`, {
+            duration: 4000,
+            icon: '🔔'
+          });
+
+          // Actualizar lista de notificaciones recientes (widget)
+          setNotificaciones((prev) => {
+            const nuevas = [nuevaNotificacion, ...prev];
+            // Mantener solo las 3 más recientes
+            return nuevas.slice(0, 3);
+          });
+
+          // Si estamos en la sección de notificaciones, recargar la lista completa
+          if (activeSection === 'notificaciones') {
+            // Disparar evento personalizado para que NotificacionesSection recargue
+            window.dispatchEvent(new CustomEvent('recargar-notificaciones'));
+          }
+        }
+      });
+
+      return cleanup;
+    }
+  }, [user, activeSection]);
 
   const loadClienteData = async (clienteId) => {
     try {

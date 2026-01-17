@@ -25,8 +25,18 @@ function NotificacionesSection({ user }) {
     
     cargar();
     
+    // Escuchar evento personalizado para recargar notificaciones cuando llegue una nueva vía Socket.io
+    const handleRecargarNotificaciones = () => {
+      if (isMounted) {
+        loadNotificaciones();
+      }
+    };
+    
+    window.addEventListener('recargar-notificaciones', handleRecargarNotificaciones);
+    
     return () => {
       isMounted = false;
+      window.removeEventListener('recargar-notificaciones', handleRecargarNotificaciones);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtro]);
