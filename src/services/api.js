@@ -168,4 +168,32 @@ export const notificacionService = {
   }
 };
 
+// Servicios de Entrenador
+export const entrenadorService = {
+  create: async (entrenadorData) => {
+    const response = await api.post('/entrenador', entrenadorData);
+    return response.data;
+  },
+
+  getAll: async () => {
+    const response = await api.get('/entrenador');
+    return response.data;
+  },
+
+  getById: async (id) => {
+    const response = await api.get(`/entrenador/${id}`);
+    return response.data;
+  },
+
+  update: async (id, entrenadorData) => {
+    const response = await api.put(`/entrenador/${id}`, entrenadorData);
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/entrenador/${id}`);
+    return response.data;
+  }
+};
+
 export default api;

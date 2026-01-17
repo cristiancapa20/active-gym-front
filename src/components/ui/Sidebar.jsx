@@ -1,12 +1,18 @@
 import React from 'react';
 
-function Sidebar({ activeSection, onSectionChange, isOpen, onClose }) {
-  const menuItems = [
+function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType }) {
+  const allMenuItems = [
     { id: 'inicio', label: 'Inicio', icon: '🏠' },
     { id: 'clientes', label: 'Clientes', icon: '👥' },
     { id: 'entrenadores', label: 'Entrenadores', icon: '💪' },
     { id: 'notificaciones', label: 'Notificaciones', icon: '🔔' }
   ];
+
+  // Filtrar items del menú según el tipo de usuario
+  // Los entrenadores no pueden ver el tab de entrenadores
+  const menuItems = userType === 'entrenador' 
+    ? allMenuItems.filter(item => item.id !== 'entrenadores')
+    : allMenuItems;
 
   const handleItemClick = (itemId) => {
     onSectionChange(itemId);

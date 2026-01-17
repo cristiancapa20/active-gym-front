@@ -3,7 +3,8 @@ import Card from '../ui/Card';
 import Button from '../ui/Button';
 
 function InicioSection({ user, clientes, clienteData, notificaciones = [], asistenciasRecientes = [], onNavigateToClientes, onNavigateToNotificaciones, onShowQRScanner, formatDateTime }) {
-  if (user.tipo === 'admin') {
+  // Admin y entrenador ven lo mismo
+  if (user.tipo === 'admin' || user.tipo === 'entrenador') {
     return (
       <div className="space-y-6 w-full">
         <div className="w-full">

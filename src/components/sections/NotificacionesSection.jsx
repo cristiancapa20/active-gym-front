@@ -53,26 +53,17 @@ function NotificacionesSection({ user }) {
       } else {
         response = await notificacionService.getAll();
       }
-
-      console.log('Respuesta de notificaciones:', response);
       
       if (response && response.success) {
         const datos = response.data || [];
-        console.log('Notificaciones cargadas:', datos.length, datos);
         setNotificaciones(datos);
         setErrorCargado(false);
       } else {
-        console.warn('Respuesta sin success:', response);
         setNotificaciones([]);
         setErrorCargado(false);
       }
     } catch (error) {
       console.error('Error al cargar notificaciones:', error);
-      console.error('Detalles del error:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
       setNotificaciones([]);
       
       // Solo mostrar error una vez y si no es un error esperado
@@ -155,7 +146,8 @@ function NotificacionesSection({ user }) {
     return days[date.getDay()];
   };
 
-  if (user.tipo !== 'admin') {
+  // Solo admin y entrenador pueden acceder
+  if (user.tipo !== 'admin' && user.tipo !== 'entrenador') {
     return (
       <Card title="Acceso Restringido">
         <p className="text-brand-medium">No tienes permisos para acceder a esta sección.</p>

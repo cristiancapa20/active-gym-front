@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { authService, clienteService, asistenciaService, notificacionService } from '../services/api';
+import { authService, clienteService, entrenadorService, asistenciaService, notificacionService } from '../services/api';
 import { initSocket, disconnectSocket, onNuevaNotificacion } from '../services/socket';
 import QRScanner from './QRScanner';
 import Button from './ui/Button';
@@ -36,7 +36,100 @@ function Dashboard() {
   const [clienteToDelete, setClienteToDelete] = useState(null);
   const [notificaciones, setNotificaciones] = useState([]);
   const [asistenciasRecientes, setAsistenciasRecientes] = useState([]);
+  const [entrenadores, setEntrenadores] = useState([]);
+  const [showRegisterEntrenadorForm, setShowRegisterEntrenadorForm] = useState(false);
+  const [editingEntrenador, setEditingEntrenador] = useState(null);
+  const [showDeleteConfirmEntrenador, setShowDeleteConfirmEntrenador] = useState(false);
+  const [entrenadorToDelete, setEntrenadorToDelete] = useState(null);
   const socketInitialized = useRef(false);
+
+  // Funciones de carga de datos (definidas antes de los useEffect)
+  const loadClienteData = async (clienteId) => {
+    try {
+      const response = await clienteService.getById(clienteId);
+      if (response.success) {
+        setClienteData(response.data);
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar datos del cliente:', error);
+      throw error;
+    }
+  };
+
+  const loadClientes = async () => {
+    try {
+      const response = await clienteService.getAll();
+      if (response.success) {
+        setClientes(response.data || []);
+      } else {
+        setClientes([]);
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar clientes:', error);
+      setClientes([]);
+      return { success: false, error };
+    }
+  };
+
+  const loadEntrenadores = async () => {
+    try {
+      const response = await entrenadorService.getAll();
+      if (response.success) {
+        setEntrenadores(response.data || []);
+      } else {
+        setEntrenadores([]);
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar entrenadores:', error);
+      setEntrenadores([]);
+      return { success: false, error };
+    }
+  };
+
+  const loadNotificaciones = async () => {
+    try {
+      const response = await notificacionService.getNoLeidas();
+      if (response && response.success) {
+        const datos = response.data || [];
+        // Ordenar por fecha de creación (más recientes primero) y tomar solo las primeras 3
+        const notificacionesOrdenadas = datos
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .slice(0, 3);
+        setNotificaciones(notificacionesOrdenadas);
+      } else {
+        setNotificaciones([]);
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar notificaciones:', error);
+      setNotificaciones([]);
+      return { success: false, error };
+    }
+  };
+
+  const loadAsistenciasRecientes = async () => {
+    try {
+      const response = await asistenciaService.getAll();
+      if (response && response.success) {
+        const datos = response.data || [];
+        // Ordenar por fecha de entrada (más recientes primero) y tomar solo las primeras 5
+        const asistenciasOrdenadas = datos
+          .sort((a, b) => new Date(b.fechaEntrada) - new Date(a.fechaEntrada))
+          .slice(0, 5);
+        setAsistenciasRecientes(asistenciasOrdenadas);
+      } else {
+        setAsistenciasRecientes([]);
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar asistencias recientes:', error);
+      setAsistenciasRecientes([]);
+      return { success: false, error };
+    }
+  };
 
   // Efecto para detectar tamaño de ventana
   useEffect(() => {
@@ -55,20 +148,35 @@ function Dashboard() {
       return;
     }
     setUser(currentUser);
-    setLoading(false);
 
-    // Si es admin, cargar clientes, notificaciones y asistencias recientes
-    if (currentUser.tipo === 'admin') {
-      loadClientes();
-      loadNotificaciones();
-      loadAsistenciasRecientes();
+    // Si es admin o entrenador, cargar datos
+    if (currentUser.tipo === 'admin' || currentUser.tipo === 'entrenador') {
+      // Cargar datos en paralelo y luego establecer loading en false
+      // Usar allSettled para que incluso si alguna falla, el loading se establezca en false
+      Promise.allSettled([
+        loadClientes(),
+        loadEntrenadores(),
+        loadNotificaciones(),
+        loadAsistenciasRecientes()
+      ]).then(() => {
+        setLoading(false);
+      }).catch((error) => {
+        console.error('Error en carga de datos:', error);
+        setLoading(false);
+      });
     } else if (currentUser.tipo === 'cliente') {
       // Si es cliente, cargar sus datos completos
-      loadClienteData(currentUser.id);
+      loadClienteData(currentUser.id).then(() => {
+        setLoading(false);
+      }).catch(() => {
+        setLoading(false);
+      });
+    } else {
+      setLoading(false);
     }
 
-    // Inicializar Socket.io solo una vez
-    if (!socketInitialized.current && currentUser.tipo === 'admin') {
+    // Inicializar Socket.io solo una vez (admin y entrenador)
+    if (!socketInitialized.current && (currentUser.tipo === 'admin' || currentUser.tipo === 'entrenador')) {
       initSocket();
       socketInitialized.current = true;
     }
@@ -82,9 +190,16 @@ function Dashboard() {
     };
   }, [navigate]);
 
+  // Efecto para redirigir entrenadores si intentan acceder a la sección de entrenadores
+  useEffect(() => {
+    if (user && user.tipo === 'entrenador' && activeSection === 'entrenadores') {
+      setActiveSection('inicio');
+    }
+  }, [user, activeSection]);
+
   // Efecto para escuchar eventos de nuevas notificaciones
   useEffect(() => {
-    if (user && user.tipo === 'admin') {
+    if (user && (user.tipo === 'admin' || user.tipo === 'entrenador')) {
       const cleanup = onNuevaNotificacion((data) => {
         if (data && data.success && data.data) {
           const nuevaNotificacion = data.data;
@@ -113,62 +228,6 @@ function Dashboard() {
       return cleanup;
     }
   }, [user, activeSection]);
-
-  const loadClienteData = async (clienteId) => {
-    try {
-      const response = await clienteService.getById(clienteId);
-      if (response.success) {
-        setClienteData(response.data);
-      }
-    } catch (error) {
-      console.error('Error al cargar datos del cliente:', error);
-    }
-  };
-
-  const loadClientes = async () => {
-    try {
-      const response = await clienteService.getAll();
-      if (response.success) {
-        setClientes(response.data);
-      }
-    } catch (error) {
-      console.error('Error al cargar clientes:', error);
-    }
-  };
-
-  const loadNotificaciones = async () => {
-    try {
-      const response = await notificacionService.getNoLeidas();
-      if (response && response.success) {
-        const datos = response.data || [];
-        // Ordenar por fecha de creación (más recientes primero) y tomar solo las primeras 3
-        const notificacionesOrdenadas = datos
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-          .slice(0, 3);
-        setNotificaciones(notificacionesOrdenadas);
-      }
-    } catch (error) {
-      console.error('Error al cargar notificaciones:', error);
-      setNotificaciones([]);
-    }
-  };
-
-  const loadAsistenciasRecientes = async () => {
-    try {
-      const response = await asistenciaService.getAll();
-      if (response && response.success) {
-        const datos = response.data || [];
-        // Ordenar por fecha de entrada (más recientes primero) y tomar solo las primeras 5
-        const asistenciasOrdenadas = datos
-          .sort((a, b) => new Date(b.fechaEntrada) - new Date(a.fechaEntrada))
-          .slice(0, 5);
-        setAsistenciasRecientes(asistenciasOrdenadas);
-      }
-    } catch (error) {
-      console.error('Error al cargar asistencias recientes:', error);
-      setAsistenciasRecientes([]);
-    }
-  };
 
   const handleLogout = () => {
     authService.logout();
@@ -255,6 +314,79 @@ function Dashboard() {
     setClienteToDelete(null);
   };
 
+  // Funciones para manejar entrenadores
+  const handleEntrenadorRegistered = () => {
+    setShowRegisterEntrenadorForm(false);
+    setSuccessMessage('Entrenador registrado exitosamente!');
+    setTimeout(() => setSuccessMessage(''), 5000);
+    loadEntrenadores();
+  };
+
+  const handleEditEntrenador = (entrenador) => {
+    setEditingEntrenador(entrenador);
+    setShowRegisterEntrenadorForm(false);
+  };
+
+  const handleCancelEditEntrenador = () => {
+    setEditingEntrenador(null);
+  };
+
+  const handleUpdateEntrenador = async (updatedData) => {
+    try {
+      const updatePromise = entrenadorService.update(editingEntrenador.id, updatedData);
+      
+      const response = await toast.promise(
+        updatePromise,
+        {
+          loading: 'Guardando cambios...',
+          success: <b>Entrenador actualizado exitosamente!</b>,
+          error: <b>Error al actualizar entrenador.</b>,
+        }
+      );
+      
+      if (response.success) {
+        setErrorMessage('');
+        setEditingEntrenador(null);
+        loadEntrenadores();
+      } else {
+        setErrorMessage(response.message || 'Error al actualizar entrenador');
+      }
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || 'Error al conectar con el servidor');
+    }
+  };
+
+  const handleDeleteEntrenador = (entrenadorId, entrenadorNombre) => {
+    setEntrenadorToDelete({ id: entrenadorId, nombre: entrenadorNombre });
+    setShowDeleteConfirmEntrenador(true);
+  };
+
+  const confirmDeleteEntrenador = async () => {
+    if (!entrenadorToDelete) return;
+
+    try {
+      const response = await entrenadorService.delete(entrenadorToDelete.id);
+      if (response.success) {
+        toast.success('Entrenador eliminado exitosamente');
+        setSuccessMessage('Entrenador eliminado exitosamente!');
+        setErrorMessage('');
+        loadEntrenadores();
+      } else {
+        setErrorMessage(response.message || 'Error al eliminar entrenador');
+      }
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || 'Error al conectar con el servidor');
+    } finally {
+      setShowDeleteConfirmEntrenador(false);
+      setEntrenadorToDelete(null);
+    }
+  };
+
+  const cancelDeleteEntrenador = () => {
+    setShowDeleteConfirmEntrenador(false);
+    setEntrenadorToDelete(null);
+  };
+
   const handleViewCliente = async (cliente) => {
     setViewingCliente(cliente);
     setLoadingAsistencias(true);
@@ -314,10 +446,10 @@ function Dashboard() {
         return (
           <InicioSection
             user={user}
-            clientes={clientes}
+            clientes={clientes || []}
             clienteData={clienteData}
-            notificaciones={notificaciones}
-            asistenciasRecientes={asistenciasRecientes}
+            notificaciones={notificaciones || []}
+            asistenciasRecientes={asistenciasRecientes || []}
             onNavigateToClientes={() => {
               setActiveSection('clientes');
               setShowRegisterForm(true);
@@ -331,7 +463,7 @@ function Dashboard() {
         return (
           <ClientesSection
             user={user}
-            clientes={clientes}
+            clientes={clientes || []}
             showRegisterForm={showRegisterForm}
             editingCliente={editingCliente}
             onToggleRegisterForm={() => setShowRegisterForm(!showRegisterForm)}
@@ -346,17 +478,41 @@ function Dashboard() {
           />
         );
       case 'entrenadores':
-        return <EntrenadoresSection />;
+        // Los entrenadores no pueden acceder a esta sección
+        if (user.tipo === 'entrenador') {
+          return (
+            <div className="w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
+                <h2 className="text-xl sm:text-2xl font-bold text-brand-dark mb-4">Acceso Restringido</h2>
+                <p className="text-brand-medium">No tienes permisos para acceder a esta sección.</p>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <EntrenadoresSection
+            user={user}
+            entrenadores={entrenadores}
+            showRegisterForm={showRegisterEntrenadorForm}
+            editingEntrenador={editingEntrenador}
+            onToggleRegisterForm={() => setShowRegisterEntrenadorForm(!showRegisterEntrenadorForm)}
+            onEntrenadorRegistered={handleEntrenadorRegistered}
+            onCancelEdit={handleCancelEditEntrenador}
+            onUpdateEntrenador={handleUpdateEntrenador}
+            onEditEntrenador={handleEditEntrenador}
+            onDeleteEntrenador={handleDeleteEntrenador}
+          />
+        );
       case 'notificaciones':
         return <NotificacionesSection user={user} />;
       default:
         return (
           <InicioSection
             user={user}
-            clientes={clientes}
+            clientes={clientes || []}
             clienteData={clienteData}
-            notificaciones={notificaciones}
-            asistenciasRecientes={asistenciasRecientes}
+            notificaciones={notificaciones || []}
+            asistenciasRecientes={asistenciasRecientes || []}
             onNavigateToClientes={() => {
               setActiveSection('clientes');
               setShowRegisterForm(true);
@@ -372,24 +528,25 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-white flex">
       {/* Sidebar */}
-      {user.tipo === 'admin' && (
+      {(user.tipo === 'admin' || user.tipo === 'entrenador') && (
         <Sidebar 
           activeSection={activeSection} 
           onSectionChange={setActiveSection}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          userType={user.tipo}
         />
       )}
 
       {/* Main Content */}
-      <div className={`flex-1 w-full min-w-0 ${user.tipo === 'admin' ? 'md:ml-64' : ''}`}>
+      <div className={`flex-1 w-full min-w-0 ${(user.tipo === 'admin' || user.tipo === 'entrenador') ? 'md:ml-64' : ''}`}>
         {/* Header */}
         <header className="bg-brand-sidebar border-b border-brand-dark sticky top-0 z-30">
           <div className="px-4 sm:px-6 py-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center space-x-4">
                 {/* Botón hamburguesa solo en móviles */}
-                {user.tipo === 'admin' && (
+                {(user.tipo === 'admin' || user.tipo === 'entrenador') && (
                   <button
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                     className="md:hidden text-white hover:text-brand-accent p-2"
@@ -426,7 +583,7 @@ function Dashboard() {
           <MessageAlert type="error" message={errorMessage} className="mb-6" />
 
           {/* Contenido según sección activa o panel de cliente */}
-          {user.tipo === 'admin' ? (
+          {user.tipo === 'admin' || user.tipo === 'entrenador' ? (
             renderSectionContent()
           ) : (
             <ClienteView
@@ -452,7 +609,7 @@ function Dashboard() {
             />
           )}
 
-          {/* Modal de Confirmación de Eliminación */}
+          {/* Modal de Confirmación de Eliminación de Cliente */}
           <Modal
             isOpen={showDeleteConfirm}
             onClose={cancelDeleteCliente}
@@ -471,6 +628,31 @@ function Dashboard() {
           >
             <p className="text-brand-dark">
               ¿Estás seguro de que deseas eliminar al cliente <strong>{clienteToDelete?.nombre}</strong>?
+            </p>
+            <p className="text-brand-medium text-sm mt-2">
+              Esta acción no se puede deshacer.
+            </p>
+          </Modal>
+
+          {/* Modal de Confirmación de Eliminación de Entrenador */}
+          <Modal
+            isOpen={showDeleteConfirmEntrenador}
+            onClose={cancelDeleteEntrenador}
+            title="Confirmar Eliminación"
+            size="sm"
+            footer={
+              <div className="flex justify-end space-x-3">
+                <Button onClick={cancelDeleteEntrenador} variant="danger">
+                  Cancelar
+                </Button>
+                <Button onClick={confirmDeleteEntrenador} variant="danger">
+                  Eliminar
+                </Button>
+              </div>
+            }
+          >
+            <p className="text-brand-dark">
+              ¿Estás seguro de que deseas eliminar al entrenador <strong>{entrenadorToDelete?.nombre}</strong>?
             </p>
             <p className="text-brand-medium text-sm mt-2">
               Esta acción no se puede deshacer.

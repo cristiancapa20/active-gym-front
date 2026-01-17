@@ -42,7 +42,8 @@ function ClientesSection({
     });
   }, [clientes, searchTerm]);
 
-  if (user.tipo !== 'admin') {
+  // Solo admin y entrenador pueden acceder
+  if (user.tipo !== 'admin' && user.tipo !== 'entrenador') {
     return (
       <Card title="Acceso Restringido">
         <p className="text-brand-medium">No tienes permisos para acceder a esta sección.</p>
