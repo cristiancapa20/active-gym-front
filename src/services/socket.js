@@ -66,9 +66,11 @@ export const onNuevaNotificacion = (callback) => {
   };
 };
 
-export default {
+const socketService = {
   initSocket,
   getSocket,
   disconnectSocket,
   onNuevaNotificacion
 };
+
+export default socketService;
