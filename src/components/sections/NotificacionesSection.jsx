@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import Modal from '../ui/Modal';
 import { notificacionService } from '../../services/api';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 
 function NotificacionesSection({ user }) {
   const [notificaciones, setNotificaciones] = useState([]);
@@ -69,7 +69,7 @@ function NotificacionesSection({ user }) {
       // Solo mostrar error una vez y si no es un error esperado
       if (!errorCargado && error.response?.status !== 404) {
         setErrorCargado(true);
-        toast.error(`Error al cargar notificaciones: ${error.response?.data?.message || error.message}`);
+        sileo.error({ title: `Error al cargar notificaciones: ${error.response?.data?.message || error.message}` });
       }
     } finally {
       setLoading(false);
@@ -80,11 +80,11 @@ function NotificacionesSection({ user }) {
     try {
       const response = await notificacionService.marcarComoLeida(id);
       if (response.success) {
-        toast.success('Notificación marcada como leída');
+        sileo.success({ title: 'Notificación marcada como leída' });
         loadNotificaciones();
       }
     } catch (error) {
-      toast.error('Error al marcar notificación como leída');
+      sileo.error({ title: 'Error al marcar notificación como leída' });
     }
   };
 
@@ -92,11 +92,11 @@ function NotificacionesSection({ user }) {
     try {
       const response = await notificacionService.marcarTodasComoLeidas();
       if (response.success) {
-        toast.success('Todas las notificaciones marcadas como leídas');
+        sileo.success({ title: 'Todas las notificaciones marcadas como leídas' });
         loadNotificaciones();
       }
     } catch (error) {
-      toast.error('Error al marcar notificaciones como leídas');
+      sileo.error({ title: 'Error al marcar notificaciones como leídas' });
     }
   };
 
@@ -111,17 +111,17 @@ function NotificacionesSection({ user }) {
     try {
       const response = await notificacionService.delete(notificacionToDelete);
       if (response.success) {
-        toast.success('Notificación eliminada exitosamente');
+        sileo.success({ title: 'Notificación eliminada exitosamente' });
         loadNotificaciones();
         setShowDeleteConfirm(false);
         setNotificacionToDelete(null);
       } else {
-        toast.error('Error al eliminar notificación');
+        sileo.error({ title: 'Error al eliminar notificación' });
         setShowDeleteConfirm(false);
         setNotificacionToDelete(null);
       }
     } catch (error) {
-      toast.error('Error al eliminar notificación');
+      sileo.error({ title: 'Error al eliminar notificación' });
       setShowDeleteConfirm(false);
       setNotificacionToDelete(null);
     }

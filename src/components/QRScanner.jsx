@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { qrService, asistenciaService } from '../services/api';
 import Button from './ui/Button';
 import MessageAlert from './ui/MessageAlert';
@@ -115,7 +115,7 @@ function QRScanner({ onScanSuccess, onClose }) {
 
                 if (asistenciaResponse.success) {
                     // Mostrar toast de éxito
-                    toast.success('Registro de asistencia exitoso');
+                    sileo.success({ title: 'Registro de asistencia exitoso' });
 
                     // Llamar callback si existe
                     if (onScanSuccess) {

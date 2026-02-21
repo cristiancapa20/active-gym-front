@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { configuracionService } from '../../services/api';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
@@ -53,11 +53,11 @@ function ConfiguracionSection({ user }) {
       if (response.success) {
         setConfiguraciones(response.data || {});
       } else {
-        toast.error('Error al cargar configuraciones');
+        sileo.error({ title: 'Error al cargar configuraciones' });
       }
     } catch (error) {
       console.error('Error al cargar configuraciones:', error);
-      toast.error('Error al cargar configuraciones');
+      sileo.error({ title: 'Error al cargar configuraciones' });
     } finally {
       setLoading(false);
     }
@@ -77,13 +77,13 @@ function ConfiguracionSection({ user }) {
           ...prev,
           [clave]: nuevoValor
         }));
-        toast.success(`Módulo ${nuevoValor ? 'activado' : 'desactivado'} exitosamente`);
+        sileo.success({ title: `Módulo ${nuevoValor ? 'activado' : 'desactivado'} exitosamente` });
       } else {
-        toast.error(response.message || 'Error al actualizar configuración');
+        sileo.error({ title: response.message || 'Error al actualizar configuración' });
       }
     } catch (error) {
       console.error('Error al actualizar configuración:', error);
-      toast.error('Error al actualizar configuración');
+      sileo.error({ title: 'Error al actualizar configuración' });
     } finally {
       setSaving(false);
     }
@@ -100,13 +100,13 @@ function ConfiguracionSection({ user }) {
           ...prev,
           ...updates
         }));
-        toast.success('Configuraciones actualizadas exitosamente');
+        sileo.success({ title: 'Configuraciones actualizadas exitosamente' });
       } else {
-        toast.error(response.message || 'Error al actualizar configuraciones');
+        sileo.error({ title: response.message || 'Error al actualizar configuraciones' });
       }
     } catch (error) {
       console.error('Error al actualizar configuraciones:', error);
-      toast.error('Error al actualizar configuraciones');
+      sileo.error({ title: 'Error al actualizar configuraciones' });
     } finally {
       setSaving(false);
     }

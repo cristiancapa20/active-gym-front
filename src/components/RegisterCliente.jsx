@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { clienteService } from '../services/api';
 import InputField from './ui/InputField';
 import SelectField from './ui/SelectField';
@@ -191,7 +191,7 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           activo: cliente.activo !== undefined ? cliente.activo : true
         };
 
-        // Llamar onSuccess sin toast.promise (el toast se maneja en Dashboard)
+        // Llamar onSuccess sin sileo.promise (la notificación se maneja en Dashboard)
         await onSuccess(updateData);
         
         setSuccess('Cliente actualizado exitosamente!');
@@ -213,13 +213,13 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           activo: true
         });
 
-        // Usar toast.promise para crear
-        const response = await toast.promise(
+        // Usar sileo.promise para crear
+        const response = await sileo.promise(
           savePromise,
           {
             loading: 'Registrando cliente...',
-            success: <b>Cliente registrado exitosamente!</b>,
-            error: <b>Error al registrar cliente.</b>,
+            success: 'Cliente registrado exitosamente!',
+            error: 'Error al registrar cliente.'
           }
         );
         

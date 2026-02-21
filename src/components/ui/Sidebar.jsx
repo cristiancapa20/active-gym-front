@@ -1,21 +1,33 @@
 import React from 'react';
 import Button from './Button';
 
-function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, userRol, onLogout }) {
+function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, userRol, onLogout, configuraciones = {} }) {
   const allMenuItems = [
-    { id: 'inicio', label: 'Inicio', icon: '🏠' },
-    { id: 'clientes', label: 'Clientes', icon: '👥' },
-    { id: 'entrenadores', label: 'Entrenadores', icon: '💪' },
-    { id: 'notificaciones', label: 'Notificaciones', icon: '🔔' }
+    { id: 'inicio', label: 'Inicio', icon: '🏠', modulo: null }, // Siempre visible
+    { id: 'clientes', label: 'Clientes', icon: '👥', modulo: null }, // Siempre visible
+    { id: 'entrenadores', label: 'Entrenadores', icon: '💪', modulo: 'modulo_entrenadores' },
+    { id: 'notificaciones', label: 'Notificaciones', icon: '🔔', modulo: 'modulo_notificaciones' }
   ];
 
-  // Filtrar items del menú según el tipo de usuario
+  // Filtrar items del menú según el tipo de usuario y módulos activos
   // Los entrenadores no pueden ver el tab de entrenadores
-  // La configuración solo está disponible en el dashboard de superadmin
-  let menuItems = allMenuItems;
-  if (userType === 'entrenador') {
-    menuItems = allMenuItems.filter(item => item.id !== 'entrenadores');
-  }
+  // Si un módulo está desactivado, no se muestra en el menú
+  let menuItems = allMenuItems.filter(item => {
+    // Si el item tiene un módulo asociado, verificar si está activo
+    if (item.modulo) {
+      // Si el módulo está explícitamente en false, ocultarlo
+      if (configuraciones[item.modulo] === false) {
+        return false;
+      }
+    }
+    
+    // Los entrenadores no pueden ver el tab de entrenadores
+    if (userType === 'entrenador' && item.id === 'entrenadores') {
+      return false;
+    }
+    
+    return true;
+  });
 
   const handleItemClick = (itemId) => {
     onSectionChange(itemId);

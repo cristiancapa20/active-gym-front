@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { authService, clienteService, entrenadorService, asistenciaService, notificacionService, configuracionService } from '../services/api';
 import { initSocket, disconnectSocket, onNuevaNotificacion } from '../services/socket';
 import QRScanner from './QRScanner';
@@ -233,9 +233,9 @@ function Dashboard() {
           const nuevaNotificacion = data.data;
           
           // Mostrar toast de notificación
-          toast.success(`Nueva notificación: ${nuevaNotificacion.titulo}`, {
-            duration: 4000,
-            icon: '🔔'
+          sileo.success({ 
+            title: `Nueva notificación: ${nuevaNotificacion.titulo}`,
+            duration: 4000
           });
 
           // Actualizar lista de notificaciones recientes (widget)
@@ -282,12 +282,12 @@ function Dashboard() {
     try {
       const updatePromise = clienteService.update(editingCliente.id, updatedData);
       
-      const response = await toast.promise(
+      const response = await sileo.promise(
         updatePromise,
         {
           loading: 'Guardando cambios...',
-          success: <b>Cliente actualizado exitosamente!</b>,
-          error: <b>Error al actualizar cliente.</b>,
+          success: 'Cliente actualizado exitosamente!',
+          error: 'Error al actualizar cliente.'
         }
       );
       
@@ -314,7 +314,7 @@ function Dashboard() {
     try {
       const response = await clienteService.delete(clienteToDelete.id);
       if (response.success) {
-        toast.error('Cliente eliminado exitosamente');
+        sileo.error({ title: 'Cliente eliminado exitosamente' });
         setSuccessMessage('Cliente eliminado exitosamente!');
         setErrorMessage('');
         setTimeout(() => setSuccessMessage(''), 5000);
@@ -322,14 +322,14 @@ function Dashboard() {
         setShowDeleteConfirm(false);
         setClienteToDelete(null);
       } else {
-        toast.error('Error al eliminar cliente');
+        sileo.error({ title: 'Error al eliminar cliente' });
         setErrorMessage(response.message || 'Error al eliminar cliente');
         setSuccessMessage('');
         setShowDeleteConfirm(false);
         setClienteToDelete(null);
       }
     } catch (error) {
-      toast.error('Error al conectar con el servidor');
+      sileo.error({ title: 'Error al conectar con el servidor' });
       setErrorMessage(error.response?.data?.message || 'Error al conectar con el servidor');
       setSuccessMessage('');
       setShowDeleteConfirm(false);
@@ -363,12 +363,12 @@ function Dashboard() {
     try {
       const updatePromise = entrenadorService.update(editingEntrenador.id, updatedData);
       
-      const response = await toast.promise(
+      const response = await sileo.promise(
         updatePromise,
         {
           loading: 'Guardando cambios...',
-          success: <b>Entrenador actualizado exitosamente!</b>,
-          error: <b>Error al actualizar entrenador.</b>,
+          success: 'Entrenador actualizado exitosamente!',
+          error: 'Error al actualizar entrenador.'
         }
       );
       
@@ -395,7 +395,7 @@ function Dashboard() {
     try {
       const response = await entrenadorService.delete(entrenadorToDelete.id);
       if (response.success) {
-        toast.success('Entrenador eliminado exitosamente');
+        sileo.success({ title: 'Entrenador eliminado exitosamente' });
         setSuccessMessage('Entrenador eliminado exitosamente!');
         setErrorMessage('');
         loadEntrenadores();
@@ -465,6 +465,8 @@ function Dashboard() {
             onNavigateToNotificaciones={() => setActiveSection('notificaciones')}
             onShowQRScanner={() => setShowQRScanner(true)}
             formatDateTime={formatDateTime}
+            moduloQR={configuraciones.modulo_qr !== false}
+            moduloNotificaciones={configuraciones.modulo_notificaciones !== false}
           />
         );
       case 'clientes':
@@ -487,6 +489,17 @@ function Dashboard() {
           />
         );
       case 'entrenadores':
+        // Verificar si el módulo de entrenadores está activo
+        if (configuraciones.modulo_entrenadores === false) {
+          return (
+            <div className="w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
+                <h2 className="text-xl sm:text-2xl font-bold text-brand-dark mb-4">Módulo Desactivado</h2>
+                <p className="text-brand-medium">El módulo de entrenadores está desactivado. Contacta al administrador para activarlo.</p>
+              </div>
+            </div>
+          );
+        }
         // Los entrenadores no pueden acceder a esta sección
         if (user.tipo === 'entrenador') {
           return (
@@ -571,6 +584,7 @@ function Dashboard() {
           userType={user.tipo}
           userRol={user.rol}
           onLogout={handleLogout}
+          configuraciones={configuraciones}
         />
       )}
 

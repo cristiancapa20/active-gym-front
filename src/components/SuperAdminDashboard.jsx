@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { authService, gymService, configuracionService } from '../services/api';
 import Card from './ui/Card';
 import Button from './ui/Button';
@@ -41,11 +41,11 @@ function SuperAdminDashboard() {
       if (response.success) {
         setGyms(response.data || []);
       } else {
-        toast.error('Error al cargar gimnasios');
+        sileo.error({ title: 'Error al cargar gimnasios' });
       }
     } catch (error) {
       console.error('Error al cargar gimnasios:', error);
-      toast.error('Error al cargar gimnasios');
+      sileo.error({ title: 'Error al cargar gimnasios' });
     } finally {
       setLoading(false);
     }
@@ -59,13 +59,13 @@ function SuperAdminDashboard() {
         // Actualizar gym existente
         response = await gymService.update(selectedGym.id, newGymData);
         if (response.success) {
-          toast.success('Gimnasio actualizado exitosamente');
+          sileo.success({ title: 'Gimnasio actualizado exitosamente' });
         }
       } else {
         // Crear nuevo gym
         response = await gymService.create(newGymData);
         if (response.success) {
-          toast.success('Gimnasio creado exitosamente');
+          sileo.success({ title: 'Gimnasio creado exitosamente' });
         }
       }
       
@@ -75,11 +75,11 @@ function SuperAdminDashboard() {
         setNewGymData({ nombre: '', codigo: '', direccion: '', telefono: '', email: '' });
         loadGyms();
       } else {
-        toast.error(response.message || 'Error al procesar gimnasio');
+        sileo.error({ title: response.message || 'Error al procesar gimnasio' });
       }
     } catch (error) {
       console.error('Error al procesar gimnasio:', error);
-      toast.error('Error al procesar gimnasio');
+      sileo.error({ title: 'Error al procesar gimnasio' });
     }
   };
 
@@ -91,11 +91,11 @@ function SuperAdminDashboard() {
         setConfiguraciones(response.data || {});
         setShowConfigModal(true);
       } else {
-        toast.error('Error al cargar configuraciones');
+        sileo.error({ title: 'Error al cargar configuraciones' });
       }
     } catch (error) {
       console.error('Error al cargar configuraciones:', error);
-      toast.error('Error al cargar configuraciones');
+      sileo.error({ title: 'Error al cargar configuraciones' });
     }
   };
 
@@ -116,13 +116,13 @@ function SuperAdminDashboard() {
           ...prev,
           [clave]: nuevoValor
         }));
-        toast.success(`Módulo ${nuevoValor ? 'activado' : 'desactivado'}`);
+        sileo.success({ title: `Módulo ${nuevoValor ? 'activado' : 'desactivado'}` });
       } else {
-        toast.error('Error al actualizar configuración');
+        sileo.error({ title: 'Error al actualizar configuración' });
       }
     } catch (error) {
       console.error('Error al actualizar configuración:', error);
-      toast.error('Error al actualizar configuración');
+      sileo.error({ title: 'Error al actualizar configuración' });
     }
   };
 

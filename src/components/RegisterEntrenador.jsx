@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import { entrenadorService } from '../services/api';
 import InputField from './ui/InputField';
 import Button from './ui/Button';
@@ -92,7 +92,7 @@ function RegisterEntrenador({ onSuccess, entrenador, isEdit = false }) {
           activo: entrenador.activo !== undefined ? entrenador.activo : true
         };
 
-        // Llamar onSuccess sin toast.promise (el toast se maneja en Dashboard)
+        // Llamar onSuccess sin sileo.promise (la notificación se maneja en Dashboard)
         await onSuccess(updateData);
         
         setSuccess('Entrenador actualizado exitosamente!');
@@ -112,13 +112,13 @@ function RegisterEntrenador({ onSuccess, entrenador, isEdit = false }) {
           activo: true
         });
 
-        // Usar toast.promise para crear
-        const response = await toast.promise(
+        // Usar sileo.promise para crear
+        const response = await sileo.promise(
           savePromise,
           {
             loading: 'Registrando entrenador...',
-            success: <b>Entrenador registrado exitosamente!</b>,
-            error: <b>Error al registrar entrenador.</b>,
+            success: 'Entrenador registrado exitosamente!',
+            error: 'Error al registrar entrenador.'
           }
         );
         

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { sileo } from 'sileo';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
@@ -109,7 +109,7 @@ function ClienteViewPage() {
         setAsistencias(asistenciasRes.data);
       }
     } catch (error) {
-      toast.error('Error al cargar datos del cliente');
+      sileo.error({ title: 'Error al cargar datos del cliente' });
       console.error(error);
     } finally {
       setLoading(false);
@@ -193,7 +193,7 @@ function ClienteViewPage() {
     e.preventDefault();
     
     try {
-      const response = await toast.promise(
+      const response = await sileo.promise(
         membresiaService.renovar({
           clienteId: id,
           planId: renovarFormData.planId || null,
@@ -222,7 +222,7 @@ function ClienteViewPage() {
   // Actualizar cliente
   const handleUpdateCliente = async (updateData) => {
     try {
-      const response = await toast.promise(
+      const response = await sileo.promise(
         clienteService.update(id, updateData),
         {
           loading: 'Actualizando cliente...',
