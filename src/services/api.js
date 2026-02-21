@@ -196,4 +196,176 @@ export const entrenadorService = {
   }
 };
 
+// Servicios de Plan de Membresía
+export const planMembresiaService = {
+  create: async (planData) => {
+    const response = await api.post('/plan-membresia', planData);
+    return response.data;
+  },
+
+  getAll: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    const response = await api.get(`/plan-membresia${queryParams ? `?${queryParams}` : ''}`);
+    return response.data;
+  },
+
+  getById: async (id) => {
+    const response = await api.get(`/plan-membresia/${id}`);
+    return response.data;
+  },
+
+  update: async (id, planData) => {
+    const response = await api.put(`/plan-membresia/${id}`, planData);
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/plan-membresia/${id}`);
+    return response.data;
+  }
+};
+
+// Servicios de Membresía
+export const membresiaService = {
+  create: async (membresiaData) => {
+    const response = await api.post('/membresia', membresiaData);
+    return response.data;
+  },
+
+  getAll: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    const response = await api.get(`/membresia${queryParams ? `?${queryParams}` : ''}`);
+    return response.data;
+  },
+
+  getById: async (id) => {
+    const response = await api.get(`/membresia/${id}`);
+    return response.data;
+  },
+
+  update: async (id, membresiaData) => {
+    const response = await api.put(`/membresia/${id}`, membresiaData);
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const response = await api.delete(`/membresia/${id}`);
+    return response.data;
+  },
+
+  renovar: async (membresiaData) => {
+    const response = await api.post('/membresia/renovar', membresiaData);
+    return response.data;
+  },
+
+  getByCliente: async (clienteId) => {
+    const response = await api.get(`/membresia?clienteId=${clienteId}`);
+    return response.data;
+  }
+};
+
+// Servicios de Gym
+export const gymService = {
+  create: async (gymData) => {
+    const user = authService.getCurrentUser();
+    const response = await api.post('/gym', {
+      ...gymData,
+      user
+    }, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  getAll: async () => {
+    const user = authService.getCurrentUser();
+    const response = await api.get('/gym', {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  getById: async (id) => {
+    const user = authService.getCurrentUser();
+    const response = await api.get(`/gym/${id}`, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  update: async (id, gymData) => {
+    const user = authService.getCurrentUser();
+    const response = await api.put(`/gym/${id}`, {
+      ...gymData,
+      user
+    }, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  delete: async (id) => {
+    const user = authService.getCurrentUser();
+    const response = await api.delete(`/gym/${id}`, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  }
+};
+
+// Servicios de Configuración
+export const configuracionService = {
+  getAll: async (gymId) => {
+    const user = authService.getCurrentUser();
+    const response = await api.get(`/configuracion?gymId=${gymId}`, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  getByClave: async (gymId, clave) => {
+    const response = await api.get(`/configuracion/${gymId}/${clave}`);
+    return response.data;
+  },
+
+  update: async (gymId, clave, valor, descripcion) => {
+    const user = authService.getCurrentUser();
+    const response = await api.put(`/configuracion/${gymId}/${clave}`, {
+      valor,
+      descripcion,
+      user
+    }, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  },
+
+  bulkUpdate: async (gymId, configuraciones) => {
+    const user = authService.getCurrentUser();
+    const response = await api.post(`/configuracion/${gymId}/bulk-update`, {
+      configuraciones,
+      user
+    }, {
+      headers: {
+        'X-User': JSON.stringify(user)
+      }
+    });
+    return response.data;
+  }
+};
+
 export default api;

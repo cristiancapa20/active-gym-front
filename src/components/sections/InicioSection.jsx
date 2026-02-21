@@ -2,7 +2,7 @@ import React from 'react';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 
-function InicioSection({ user, clientes, clienteData, notificaciones = [], asistenciasRecientes = [], onNavigateToClientes, onNavigateToNotificaciones, onShowQRScanner, formatDateTime }) {
+function InicioSection({ user, clientes, clienteData, notificaciones = [], asistenciasRecientes = [], onNavigateToClientes, onNavigateToNotificaciones, onShowQRScanner, formatDateTime, moduloQR = true, moduloNotificaciones = true }) {
   // Admin y entrenador ven lo mismo
   if (user.tipo === 'admin' || user.tipo === 'entrenador') {
     return (
@@ -37,21 +37,24 @@ function InicioSection({ user, clientes, clienteData, notificaciones = [], asist
                 >
                   + Nuevo Cliente
                 </Button>
-                <Button
-                  onClick={onShowQRScanner}
-                  variant="success"
-                  size="sm"
-                  className="w-full sm:w-auto lg:w-full"
-                >
-                  📷 Escanear QR
-                </Button>
+                {moduloQR && (
+                  <Button
+                    onClick={onShowQRScanner}
+                    variant="success"
+                    size="sm"
+                    className="w-full sm:w-auto lg:w-full"
+                  >
+                    📷 Escanear QR
+                  </Button>
+                )}
               </div>
             </div>
           </div>
 
           {/* Widget de Notificaciones */}
-          <div className="mt-6">
-            <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 md:p-6">
+          {moduloNotificaciones && (
+            <div className="mt-6">
+              <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 md:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm md:text-base font-semibold text-brand-dark">
                   🔔 Notificaciones Recientes
@@ -96,6 +99,7 @@ function InicioSection({ user, clientes, clienteData, notificaciones = [], asist
               )}
             </div>
           </div>
+          )}
 
           {/* Widget de Asistencias Recientes */}
           <div className="mt-6">

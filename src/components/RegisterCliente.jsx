@@ -7,15 +7,6 @@ import Button from './ui/Button';
 import MessageAlert from './ui/MessageAlert';
 
 function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
-  // Formatear fecha para input type="date"
-  const formatDateForInput = (dateString) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const [formData, setFormData] = useState({
     nombre: cliente?.nombre || '',
@@ -25,9 +16,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
     password: '',
     peso: cliente?.peso || '',
     telefono: cliente?.telefono || '',
-    fechaInicio: formatDateForInput(cliente?.fechaInicio),
-    fechaFin: formatDateForInput(cliente?.fechaFin),
-    tipoPago: cliente?.tipoPago || '',
     tipoMembresia: cliente?.membresias?.[0]?.tipo || 'mensual',
     precioMembresia: cliente?.membresias?.[0]?.precio || ''
   });
@@ -200,9 +188,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           password: formData.password || null,
           peso: formData.peso ? parseFloat(formData.peso) : null,
           telefono: formData.telefono || null,
-          fechaInicio: formData.fechaInicio || null,
-          fechaFin: formData.fechaFin || null,
-          tipoPago: formData.tipoPago || null,
           activo: cliente.activo !== undefined ? cliente.activo : true
         };
 
@@ -223,9 +208,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           password: formData.password || null,
           peso: formData.peso ? parseFloat(formData.peso) : null,
           telefono: formData.telefono || null,
-          fechaInicio: formData.fechaInicio || null,
-          fechaFin: formData.fechaFin || null,
-          tipoPago: formData.tipoPago || null,
           tipoMembresia: formData.tipoMembresia || 'mensual',
           precioMembresia: formData.precioMembresia ? parseFloat(formData.precioMembresia) : null,
           activo: true
@@ -280,13 +262,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
     }
   };
 
-  const tipoPagoOptions = [
-    { value: '', label: 'Seleccionar...' },
-    { value: 'efectivo', label: 'Efectivo' },
-    { value: 'tarjeta', label: 'Tarjeta' },
-    { value: 'transferencia', label: 'Transferencia' },
-    { value: 'otro', label: 'Otro' }
-  ];
 
   const tipoMembresiaOptions = [
     { value: 'mensual', label: 'Mensual' },
@@ -392,7 +367,7 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           />
         </div>
 
-        {/* Teléfono y Tipo de Pago */}
+        {/* Teléfono */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField
             id="telefono"
@@ -402,15 +377,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
             value={formData.telefono}
             onChange={handleChange}
             placeholder="+1234567890"
-          />
-
-          <SelectField
-            id="tipoPago"
-            name="tipoPago"
-            label="Tipo de Pago"
-            value={formData.tipoPago}
-            onChange={handleChange}
-            options={tipoPagoOptions}
           />
         </div>
 
@@ -441,28 +407,6 @@ function RegisterCliente({ onSuccess, cliente, isEdit = false }) {
           </div>
         )}
 
-        {/* Fecha Inicio y Fecha Fin */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField
-            id="fechaInicio"
-            name="fechaInicio"
-            label="Fecha de Inicio"
-            type="date"
-            value={formData.fechaInicio}
-            onChange={handleChange}
-            helperText="Por defecto se usa la fecha de hoy"
-          />
-
-          <InputField
-            id="fechaFin"
-            name="fechaFin"
-            label="Fecha de Fin"
-            type="date"
-            value={formData.fechaFin}
-            onChange={handleChange}
-            helperText="Se calcula automáticamente según fecha inicio y tipo (editable)"
-          />
-        </div>
 
         <Button
           type="submit"

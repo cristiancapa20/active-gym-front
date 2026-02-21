@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { authService, clienteService, entrenadorService, asistenciaService, notificacionService } from '../services/api';
+import { authService, clienteService, entrenadorService, asistenciaService, notificacionService, configuracionService } from '../services/api';
 import { initSocket, disconnectSocket, onNuevaNotificacion } from '../services/socket';
 import QRScanner from './QRScanner';
 import Button from './ui/Button';
@@ -12,7 +12,6 @@ import InicioSection from './sections/InicioSection';
 import ClientesSection from './sections/ClientesSection';
 import EntrenadoresSection from './sections/EntrenadoresSection';
 import NotificacionesSection from './sections/NotificacionesSection';
-import ClienteDetailModal from './sections/ClienteDetailModal';
 import ClienteView from './sections/ClienteView';
 
 function Dashboard() {
@@ -24,9 +23,6 @@ function Dashboard() {
   const [showRegisterForm, setShowRegisterForm] = useState(false);
   const [editingCliente, setEditingCliente] = useState(null);
   const [showQRScanner, setShowQRScanner] = useState(false);
-  const [viewingCliente, setViewingCliente] = useState(null);
-  const [clienteAsistencias, setClienteAsistencias] = useState([]);
-  const [loadingAsistencias, setLoadingAsistencias] = useState(false);
   const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -41,6 +37,7 @@ function Dashboard() {
   const [editingEntrenador, setEditingEntrenador] = useState(null);
   const [showDeleteConfirmEntrenador, setShowDeleteConfirmEntrenador] = useState(false);
   const [entrenadorToDelete, setEntrenadorToDelete] = useState(null);
+  const [configuraciones, setConfiguraciones] = useState({});
   const socketInitialized = useRef(false);
 
   // Funciones de carga de datos (definidas antes de los useEffect)
@@ -131,6 +128,27 @@ function Dashboard() {
     }
   };
 
+  const loadConfiguraciones = async () => {
+    if (!user?.gymId) {
+      setConfiguraciones({});
+      return { success: false };
+    }
+    
+    try {
+      const response = await configuracionService.getAll(user.gymId);
+      if (response && response.success) {
+        setConfiguraciones(response.data || {});
+      } else {
+        setConfiguraciones({});
+      }
+      return response;
+    } catch (error) {
+      console.error('Error al cargar configuraciones:', error);
+      setConfiguraciones({});
+      return { success: false, error };
+    }
+  };
+
   // Efecto para detectar tamaño de ventana
   useEffect(() => {
     const handleResize = () => {
@@ -153,6 +171,7 @@ function Dashboard() {
     if (currentUser.tipo === 'admin' || currentUser.tipo === 'entrenador') {
       // Cargar datos en paralelo y luego establecer loading en false
       // Usar allSettled para que incluso si alguna falla, el loading se establezca en false
+      // Nota: loadConfiguraciones necesita user.gymId, así que se carga después de setUser
       Promise.allSettled([
         loadClientes(),
         loadEntrenadores(),
@@ -188,7 +207,16 @@ function Dashboard() {
         socketInitialized.current = false;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
+
+  // Cargar configuraciones cuando user cambie y tenga gymId
+  useEffect(() => {
+    if (user && user.gymId && user.rol !== 'super_admin') {
+      loadConfiguraciones();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.gymId]);
 
   // Efecto para redirigir entrenadores si intentan acceder a la sección de entrenadores
   useEffect(() => {
@@ -387,29 +415,9 @@ function Dashboard() {
     setEntrenadorToDelete(null);
   };
 
-  const handleViewCliente = async (cliente) => {
-    setViewingCliente(cliente);
-    setLoadingAsistencias(true);
-    setClienteAsistencias([]);
-    
-    try {
-      // Cargar datos completos del cliente
-      const clienteResponse = await clienteService.getById(cliente.id);
-      if (clienteResponse.success) {
-        setViewingCliente(clienteResponse.data);
-      }
-      
-      // Cargar asistencias del cliente
-      const asistenciasResponse = await asistenciaService.getByCliente(cliente.id);
-      if (asistenciasResponse.success) {
-        setClienteAsistencias(asistenciasResponse.data || []);
-      }
-    } catch (error) {
-      console.error('Error al cargar detalles del cliente:', error);
-      setErrorMessage('Error al cargar los detalles del cliente');
-    } finally {
-      setLoadingAsistencias(false);
-    }
+  const handleViewCliente = (cliente) => {
+    // Navegar a la página del cliente
+    navigate(`/cliente/${cliente.id}`);
   };
 
   const formatDateTime = (dateString) => {
@@ -475,6 +483,7 @@ function Dashboard() {
             onDeleteCliente={handleDeleteCliente}
             onShowQRScanner={() => setShowQRScanner(true)}
             formatDate={formatDate}
+            moduloQR={configuraciones.modulo_qr !== false}
           />
         );
       case 'entrenadores':
@@ -504,7 +513,32 @@ function Dashboard() {
           />
         );
       case 'notificaciones':
+        // Verificar si el módulo de notificaciones está activo
+        if (configuraciones.modulo_notificaciones === false) {
+          return (
+            <div className="w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
+                <h2 className="text-xl sm:text-2xl font-bold text-brand-dark mb-4">Módulo Desactivado</h2>
+                <p className="text-brand-medium">El módulo de notificaciones está desactivado. Contacta al administrador para activarlo.</p>
+              </div>
+            </div>
+          );
+        }
         return <NotificacionesSection user={user} />;
+      case 'configuracion':
+        // Esta sección ya no está disponible para admins normales
+        // Solo super_admin puede gestionar configuraciones desde su dashboard
+        return (
+          <div className="w-full">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-brand-dark mb-4">Configuración</h2>
+              <p className="text-brand-medium">
+                La configuración de módulos solo está disponible para el super administrador.
+                Contacta al super administrador para gestionar los módulos de tu gimnasio.
+              </p>
+            </div>
+          </div>
+        );
       default:
         return (
           <InicioSection
@@ -535,6 +569,8 @@ function Dashboard() {
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           userType={user.tipo}
+          userRol={user.rol}
+          onLogout={handleLogout}
         />
       )}
 
@@ -569,7 +605,7 @@ function Dashboard() {
                 </div>
               </div>
               <div className="flex items-center space-x-4">
-                <Button onClick={handleLogout} variant="danger" size="sm" className="text-xs md:text-sm">
+                <Button onClick={handleLogout} variant="danger" size="sm" className="text-xs md:text-sm hidden md:block">
                   Cerrar Sesión
                 </Button>
               </div>
@@ -595,7 +631,7 @@ function Dashboard() {
           )}
 
           {/* Escáner de QR */}
-          {showQRScanner && (
+          {showQRScanner && configuraciones.modulo_qr !== false && (
             <QRScanner
               onScanSuccess={(cliente, asistencia) => {
                 setSuccessMessage(`Asistencia registrada: ${cliente.nombre} ${cliente.apellido}`);
@@ -660,19 +696,6 @@ function Dashboard() {
           </Modal>
 
           {/* Modal de Detalles del Cliente */}
-          <ClienteDetailModal
-            cliente={viewingCliente}
-            isOpen={!!viewingCliente}
-            onClose={() => {
-              setViewingCliente(null);
-              setClienteAsistencias([]);
-            }}
-            asistencias={clienteAsistencias}
-            loadingAsistencias={loadingAsistencias}
-            windowWidth={windowWidth}
-            formatDate={formatDate}
-            formatDateTime={formatDateTime}
-          />
         </div>
       </div>
     </div>

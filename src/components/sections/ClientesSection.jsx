@@ -20,7 +20,8 @@ function ClientesSection({
   onEditCliente,
   onDeleteCliente,
   onShowQRScanner,
-  formatDate
+  formatDate,
+  moduloQR = true
 }) {
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -57,7 +58,7 @@ function ClientesSection({
         <h2 className="text-xl sm:text-2xl font-bold text-brand-dark mb-4 sm:mb-6">Gestión de Clientes</h2>
         
         {/* Tarjeta de Registro de Asistencia */}
-        <AsistenciaCard onStartScan={onShowQRScanner} />
+        {moduloQR && <AsistenciaCard onStartScan={onShowQRScanner} />}
 
         <Card
           title="Clientes"
@@ -148,16 +149,10 @@ function ClientesSection({
                         Membresía
                       </th>
                       <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
-                        Fecha Inicio
+                        Fecha Vencimiento
                       </th>
                       <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
-                        Fecha Fin
-                      </th>
-                      <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
-                        Tipo Pago
-                      </th>
-                      <th scope="col" className="px-6 py-3 font-medium text-white hidden md:table-cell">
-                        Estado
+                        Estado Membresía
                       </th>
                       <th scope="col" className="px-6 py-3 font-medium text-white">
                         Acciones
@@ -167,13 +162,22 @@ function ClientesSection({
                   <tbody>
                     {filteredClientes.length === 0 && searchTerm ? (
                       <tr>
-                        <td colSpan="11" className="px-6 py-8 text-center">
+                        <td colSpan="8" className="px-6 py-8 text-center">
                           <p className="text-brand-medium">No se encontraron clientes que coincidan con "{searchTerm}"</p>
                         </td>
                       </tr>
                     ) : (
                       filteredClientes.map((cliente) => {
-                        const membresiaActiva = cliente.membresias && cliente.membresias.length > 0 ? cliente.membresias[0] : null;
+                        // Obtener membresía activa (estado 'activa' y fechaFin >= hoy)
+                        const membresiaActiva = cliente.membresias && cliente.membresias.length > 0 
+                          ? cliente.membresias.find(m => m.estado === 'activa' && new Date(m.fechaFin) >= new Date()) 
+                          : null;
+                        
+                        // Si no hay activa, obtener la más reciente
+                        const membresiaReciente = membresiaActiva || 
+                          (cliente.membresias && cliente.membresias.length > 0 
+                            ? cliente.membresias.sort((a, b) => new Date(b.fechaFin) - new Date(a.fechaFin))[0]
+                            : null);
                         
                         return (
                           <tr key={cliente.id} className="bg-white border-b border-gray-200">
@@ -187,10 +191,23 @@ function ClientesSection({
                                     {cliente.activo ? 'Activo' : 'Inactivo'}
                                   </Badge>
                                 </div>
-                                {(cliente.fechaInicio || cliente.fechaFin) && (
+                                {membresiaReciente && (
                                   <div className="text-xs space-y-1">
-                                    {cliente.fechaInicio && <div>Inicio: {formatDate(cliente.fechaInicio)}</div>}
-                                    {cliente.fechaFin && <div>Fin: {formatDate(cliente.fechaFin)}</div>}
+                                    <div>Vence: {formatDate(membresiaReciente.fechaFin)}</div>
+                                    <div>
+                                      <Badge 
+                                        variant={
+                                          membresiaReciente.estado === 'activa' ? 'success' : 
+                                          membresiaReciente.estado === 'vencida' ? 'danger' : 
+                                          'secondary'
+                                        } 
+                                        className="text-xs"
+                                      >
+                                        {membresiaReciente.estado === 'activa' ? 'Activa' : 
+                                         membresiaReciente.estado === 'vencida' ? 'Vencida' : 
+                                         'Cancelada'}
+                                      </Badge>
+                                    </div>
                                   </div>
                                 )}
                               </div>
@@ -209,13 +226,13 @@ function ClientesSection({
                             </td>
                             
                             <td className="px-6 py-4 hidden md:table-cell">
-                              {membresiaActiva ? (
+                              {membresiaReciente ? (
                                 <div className="flex flex-col">
                                   <Badge variant="info" className="mb-1">
-                                    {membresiaActiva.tipo}
+                                    {membresiaReciente.tipo}
                                   </Badge>
                                   <span className="text-xs text-brand-medium">
-                                    ${membresiaActiva.precio}
+                                    ${membresiaReciente.precio}
                                   </span>
                                 </div>
                               ) : (
@@ -223,22 +240,24 @@ function ClientesSection({
                               )}
                             </td>
                             <td className="px-6 py-4 hidden md:table-cell">
-                              {formatDate(cliente.fechaInicio)}
+                              {membresiaReciente ? formatDate(membresiaReciente.fechaFin) : '-'}
                             </td>
                             <td className="px-6 py-4 hidden md:table-cell">
-                              {formatDate(cliente.fechaFin)}
-                            </td>
-                            <td className="px-6 py-4 hidden md:table-cell">
-                              {cliente.tipoPago ? (
-                                <Badge variant="indigo">{cliente.tipoPago}</Badge>
+                              {membresiaReciente ? (
+                                <Badge 
+                                  variant={
+                                    membresiaReciente.estado === 'activa' ? 'success' : 
+                                    membresiaReciente.estado === 'vencida' ? 'danger' : 
+                                    'secondary'
+                                  }
+                                >
+                                  {membresiaReciente.estado === 'activa' ? 'Activa' : 
+                                   membresiaReciente.estado === 'vencida' ? 'Vencida' : 
+                                   'Cancelada'}
+                                </Badge>
                               ) : (
-                                <span className="text-brand-light">-</span>
+                                <span className="text-brand-light">Sin membresía</span>
                               )}
-                            </td>
-                            <td className="px-6 py-4 hidden md:table-cell">
-                              <Badge variant={cliente.activo ? 'success' : 'danger'}>
-                                {cliente.activo ? 'Activo' : 'Inactivo'}
-                              </Badge>
                             </td>
                             <td className="px-6 py-4">
                               <div className="flex flex-col sm:flex-row gap-1 sm:gap-2">
@@ -249,14 +268,6 @@ function ClientesSection({
                                   className="text-xs"
                                 >
                                   Ver
-                                </Button>
-                                <Button
-                                  onClick={() => onEditCliente(cliente)}
-                                  variant="info"
-                                  size="sm"
-                                  className="text-xs"
-                                >
-                                  Editar
                                 </Button>
                                 <Button
                                   onClick={() => onDeleteCliente(cliente.id, `${cliente.nombre} ${cliente.apellido}`)}

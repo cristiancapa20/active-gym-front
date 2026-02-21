@@ -1,6 +1,7 @@
 import React from 'react';
+import Button from './Button';
 
-function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType }) {
+function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, userRol, onLogout }) {
   const allMenuItems = [
     { id: 'inicio', label: 'Inicio', icon: '🏠' },
     { id: 'clientes', label: 'Clientes', icon: '👥' },
@@ -10,9 +11,11 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType }) 
 
   // Filtrar items del menú según el tipo de usuario
   // Los entrenadores no pueden ver el tab de entrenadores
-  const menuItems = userType === 'entrenador' 
-    ? allMenuItems.filter(item => item.id !== 'entrenadores')
-    : allMenuItems;
+  // La configuración solo está disponible en el dashboard de superadmin
+  let menuItems = allMenuItems;
+  if (userType === 'entrenador') {
+    menuItems = allMenuItems.filter(item => item.id !== 'entrenadores');
+  }
 
   const handleItemClick = (itemId) => {
     onSectionChange(itemId);
@@ -57,8 +60,8 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType }) 
           </div>
         </div>
         
-        <nav className="p-4">
-          <ul className="space-y-1">
+        <nav className="p-4 flex flex-col h-[calc(100vh-80px)]">
+          <ul className="space-y-1 flex-1">
             {menuItems.map((item) => (
               <li key={item.id}>
                 <button
@@ -75,6 +78,20 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType }) 
               </li>
             ))}
           </ul>
+          
+          {/* Botón de cerrar sesión solo en móviles */}
+          {onLogout && (
+            <div className="pt-4 border-t border-brand-dark md:hidden">
+              <Button
+                onClick={onLogout}
+                variant="danger"
+                size="sm"
+                className="w-full text-xs"
+              >
+                Cerrar Sesión
+              </Button>
+            </div>
+          )}
         </nav>
       </aside>
     </>

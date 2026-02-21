@@ -6,6 +6,8 @@ import { authService } from './services/api';
 // Components
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
+import SuperAdminDashboard from './components/SuperAdminDashboard';
+import ClienteViewPage from './components/sections/ClienteViewPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -13,6 +15,11 @@ const ProtectedRoute = ({ children }) => {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Si es super_admin y está intentando acceder al dashboard normal, redirigir a su dashboard
+  if (user.rol === 'super_admin' && window.location.pathname === '/dashboard') {
+    return <Navigate to="/superadmin/dashboard" replace />;
   }
 
   return children;
@@ -38,6 +45,26 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Dashboard Super Admin */}
+        <Route
+          path="/superadmin/dashboard"
+          element={
+            <ProtectedRoute>
+              <SuperAdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Vista de Cliente */}
+        <Route
+          path="/cliente/:id"
+          element={
+            <ProtectedRoute>
+              <ClienteViewPage />
             </ProtectedRoute>
           }
         />

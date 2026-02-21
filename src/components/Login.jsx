@@ -31,7 +31,13 @@ function Login() {
       const response = await authService.login(formData.email, formData.password);
       
       if (response.success) {
-        navigate('/dashboard');
+        const user = response.data.user;
+        // Si es super_admin, redirigir a su dashboard especial
+        if (user.rol === 'super_admin') {
+          navigate('/superadmin/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         setError(response.message || 'Error al iniciar sesión');
       }
