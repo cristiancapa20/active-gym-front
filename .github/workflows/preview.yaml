@@ -21,20 +21,25 @@ jobs:
         run: npm ci
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
-      - name: Configure Git
+      - name: Configure Git and amend commit author
         run: |
-          # Usar el email del último commit o el secret, o el email de GitHub Actions
-          COMMIT_EMAIL=$(git log -1 --format='%ae' || echo '')
+          # Configurar Git con el email de Vercel o usar el del commit
           GIT_EMAIL="${{ secrets.VERCEL_GIT_EMAIL }}"
+          GIT_NAME="${{ secrets.VERCEL_GIT_NAME || 'GitHub Actions' }}"
+          
           if [ -z "$GIT_EMAIL" ]; then
-            if [ -n "$COMMIT_EMAIL" ] && [ "$COMMIT_EMAIL" != "tu.email@ejemplo.com" ]; then
-              GIT_EMAIL="$COMMIT_EMAIL"
-            else
-              GIT_EMAIL="github-actions[bot]@users.noreply.github.com"
-            fi
+            # Si no hay secret, usar el email del actor de GitHub
+            GIT_EMAIL="${{ github.actor }}@users.noreply.github.com"
           fi
+          
           git config --global user.email "$GIT_EMAIL"
-          git config --global user.name "${{ secrets.VERCEL_GIT_NAME || 'github-actions[bot]' }}"
+          git config --global user.name "$GIT_NAME"
+          
+          # Modificar el autor del último commit si es el placeholder
+          COMMIT_EMAIL=$(git log -1 --format='%ae' || echo '')
+          if [ "$COMMIT_EMAIL" = "tu.email@ejemplo.com" ] && [ -n "${{ secrets.VERCEL_GIT_EMAIL }}" ]; then
+            git commit --amend --author="$GIT_NAME <$GIT_EMAIL>" --no-edit || true
+          fi
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
       - name: Build Project Artifacts
