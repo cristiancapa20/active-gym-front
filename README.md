@@ -106,10 +106,13 @@ Ya tienes un proyecto en Vercel: [active-gym-front](https://vercel.com/cristianc
 
 5. **Configurar Secrets en GitHub:**
    - Ve a tu repositorio en GitHub: `Settings > Secrets and variables > Actions`
-   - Agrega los siguientes secrets:
+   - Agrega los siguientes secrets (obligatorios):
      - `VERCEL_TOKEN`: Tu token de acceso de Vercel
      - `VERCEL_ORG_ID`: El `orgId` del archivo `.vercel/project.json` (ej: `team_xxxxxxxxxxxxx`)
      - `VERCEL_PROJECT_ID`: El `projectId` del archivo `.vercel/project.json` (ej: `prj_xxxxxxxxxxxxx`)
+   - Secrets opcionales (recomendados si tienes problemas de permisos):
+     - `VERCEL_GIT_EMAIL`: El email de tu cuenta de Vercel (para evitar errores de permisos)
+     - `VERCEL_GIT_NAME`: Tu nombre (opcional)
 
 ### Workflows
 
