@@ -65,6 +65,65 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/a
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
 
+## Deployment con Vercel y GitHub Actions
+
+Este proyecto está configurado para desplegarse automáticamente en Vercel usando GitHub Actions.
+
+### Configuración Inicial
+
+Ya tienes un proyecto en Vercel: [active-gym-front](https://vercel.com/cristiancapa20-5355s-projects/active-gym-front)
+
+1. **Instalar Vercel CLI y hacer login:**
+   ```bash
+   npm install -g vercel
+   vercel login
+   ```
+
+2. **Vincular el proyecto local con tu proyecto existente en Vercel:**
+   ```bash
+   cd gym-frontend
+   vercel link
+   ```
+   - Te preguntará si quieres vincular a un proyecto existente → Selecciona **Sí**
+   - Selecciona el proyecto **active-gym-front**
+   - Esto creará un archivo `.vercel/project.json` con el `projectId` y `orgId`
+
+3. **Obtener los IDs necesarios:**
+   ```bash
+   cat .vercel/project.json
+   ```
+   Verás algo como:
+   ```json
+   {
+     "projectId": "prj_xxxxxxxxxxxxx",
+     "orgId": "team_xxxxxxxxxxxxx"
+   }
+   ```
+
+4. **Obtener el Access Token de Vercel:**
+   - Ve a [Vercel Settings > Tokens](https://vercel.com/account/tokens)
+   - Crea un nuevo token (si no tienes uno) y cópialo
+
+5. **Configurar Secrets en GitHub:**
+   - Ve a tu repositorio en GitHub: `Settings > Secrets and variables > Actions`
+   - Agrega los siguientes secrets:
+     - `VERCEL_TOKEN`: Tu token de acceso de Vercel
+     - `VERCEL_ORG_ID`: El `orgId` del archivo `.vercel/project.json` (ej: `team_xxxxxxxxxxxxx`)
+     - `VERCEL_PROJECT_ID`: El `projectId` del archivo `.vercel/project.json` (ej: `prj_xxxxxxxxxxxxx`)
+
+### Workflows
+
+- **Preview Deployments**: Se ejecutan automáticamente cuando haces push a cualquier branch excepto `main`
+- **Production Deployments**: Se ejecutan automáticamente cuando haces push o merge a `main`
+
+Los workflows están en `.github/workflows/`:
+- `preview.yaml`: Para deployments de preview
+- `production.yaml`: Para deployments de producción
+
+### Nota Importante
+
+Los workflows desplegarán automáticamente a tu proyecto existente en Vercel. No necesitas crear un nuevo proyecto.
+
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
