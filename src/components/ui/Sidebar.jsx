@@ -1,7 +1,7 @@
 import React from 'react';
 import Button from './Button';
 
-function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, userRol, onLogout, configuraciones = {} }) {
+function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, userRol, onLogout, configuraciones = {}, gymName }) {
   const allMenuItems = [
     { id: 'inicio', label: 'Inicio', icon: '🏠', modulo: null }, // Siempre visible
     { id: 'clientes', label: 'Clientes', icon: '👥', modulo: null }, // Siempre visible
@@ -58,9 +58,13 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, us
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-brand-accent rounded flex items-center justify-center">
-                <span className="text-white font-bold text-lg">A</span>
+                <span className="text-white font-bold text-sm">
+                  {(gymName || 'Nexus').split(' ').map(w => w.charAt(0).toUpperCase()).join('')}
+                </span>
               </div>
-              <h2 className="text-xl font-bold text-white">Active Gym</h2>
+              <h2 className="text-xl font-bold text-white truncate max-w-[140px]">
+                {gymName || 'Nexus'}
+              </h2>
             </div>
             {/* Botón cerrar solo en móviles */}
             <button

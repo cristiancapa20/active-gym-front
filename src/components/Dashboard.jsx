@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sileo } from 'sileo';
-import { authService, clienteService, entrenadorService, asistenciaService, notificacionService, configuracionService } from '../services/api';
+import { authService, clienteService, entrenadorService, asistenciaService, notificacionService, configuracionService, gymService } from '../services/api';
 import { initSocket, disconnectSocket, onNuevaNotificacion } from '../services/socket';
 import QRScanner from './QRScanner';
 import Button from './ui/Button';
@@ -38,6 +38,7 @@ function Dashboard() {
   const [showDeleteConfirmEntrenador, setShowDeleteConfirmEntrenador] = useState(false);
   const [entrenadorToDelete, setEntrenadorToDelete] = useState(null);
   const [configuraciones, setConfiguraciones] = useState({});
+  const [gymName, setGymName] = useState('');
   const socketInitialized = useRef(false);
 
   // Funciones de carga de datos (definidas antes de los useEffect)
@@ -210,10 +211,15 @@ function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
-  // Cargar configuraciones cuando user cambie y tenga gymId
+  // Cargar configuraciones y nombre del gym cuando user cambie y tenga gymId
   useEffect(() => {
     if (user && user.gymId && user.rol !== 'super_admin') {
       loadConfiguraciones();
+      gymService.getById(user.gymId).then((response) => {
+        if (response.success && response.data?.nombre) {
+          setGymName(response.data.nombre);
+        }
+      }).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.gymId]);
@@ -576,8 +582,8 @@ function Dashboard() {
     <div className="min-h-screen bg-white flex">
       {/* Sidebar */}
       {(user.tipo === 'admin' || user.tipo === 'entrenador') && (
-        <Sidebar 
-          activeSection={activeSection} 
+        <Sidebar
+          activeSection={activeSection}
           onSectionChange={setActiveSection}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
@@ -585,6 +591,7 @@ function Dashboard() {
           userRol={user.rol}
           onLogout={handleLogout}
           configuraciones={configuraciones}
+          gymName={gymName}
         />
       )}
 
