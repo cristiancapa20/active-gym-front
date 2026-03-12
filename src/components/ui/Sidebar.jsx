@@ -59,11 +59,11 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, us
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-brand-accent rounded flex items-center justify-center">
                 <span className="text-white font-bold text-sm">
-                  {(gymName || 'Nexus').split(' ').map(w => w.charAt(0).toUpperCase()).join('')}
+                  {(gymName || 'Xusne').split(' ').map(w => w.charAt(0).toUpperCase()).join('')}
                 </span>
               </div>
               <h2 className="text-xl font-bold text-white truncate max-w-[140px]">
-                {gymName || 'Nexus'}
+                {gymName || 'Xusne'}
               </h2>
             </div>
             {/* Botón cerrar solo en móviles */}
