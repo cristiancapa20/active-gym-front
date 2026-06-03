@@ -50,11 +50,11 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, us
       {/* Sidebar */}
       <aside className={`
         fixed
-        w-64 bg-brand-sidebar shadow-lg min-h-screen z-50
+        w-64 bg-blue-700 shadow-lg min-h-screen z-50
         transform transition-transform duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
-        <div className="p-4 md:p-6 border-b border-brand-dark">
+        <div className="p-4 md:p-6 border-b border-blue-800">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-brand-accent rounded flex items-center justify-center">
@@ -85,7 +85,7 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, us
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                     activeSection === item.id
                       ? 'bg-brand-accent text-white font-semibold'
-                      : 'text-gray-300 hover:bg-brand-dark hover:text-white'
+                      : 'text-gray-100 hover:bg-blue-800 hover:text-white'
                   }`}
                 >
                   <span className="text-lg">{item.icon}</span>
@@ -97,7 +97,7 @@ function Sidebar({ activeSection, onSectionChange, isOpen, onClose, userType, us
           
           {/* Botón de cerrar sesión solo en móviles */}
           {onLogout && (
-            <div className="pt-4 border-t border-brand-dark md:hidden">
+            <div className="pt-4 border-t border-blue-800 md:hidden">
               <Button
                 onClick={onLogout}
                 variant="danger"
