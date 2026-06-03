@@ -46,7 +46,7 @@ function SuperAdminSidebar({ activeSection, onSectionChange, isOpen, onClose, on
               <div className="w-8 h-8 bg-brand-accent rounded flex items-center justify-center">
                 <span className="text-white font-bold text-sm">N</span>
               </div>
-              <h2 className="text-xl font-bold text-white">Nexus</h2>
+              <h2 className="text-xl font-bold text-white">Xusne</h2>
             </div>
             <button
               onClick={onClose}
