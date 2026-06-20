@@ -93,7 +93,7 @@ function Login() {
           <Button
             type="submit"
             disabled={loading}
-            variant="gradient"
+            variant="crimson"
             fullWidth
             className="py-3 transform hover:scale-[1.02] disabled:transform-none"
           >

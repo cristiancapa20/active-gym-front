@@ -16,6 +16,7 @@ function Button({
     primary: 'bg-brand-dark text-white hover:bg-brand-medium',
     secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300',
     success: 'bg-brand-dark text-white hover:bg-brand-medium',
+    crimson: 'bg-[crimson] text-white hover:bg-[#b01030]',
     danger: 'bg-brand-accent text-white hover:bg-red-700',
     warning: 'bg-brand-medium text-white hover:bg-brand-dark',
     info: 'bg-brand-light text-brand-dark hover:bg-gray-300',
